@@ -1,0 +1,3 @@
+/home/tuna/Code/personal/FG_input_display/build/CMakeFiles/display.dir
+/home/tuna/Code/personal/FG_input_display/build/CMakeFiles/edit_cache.dir
+/home/tuna/Code/personal/FG_input_display/build/CMakeFiles/rebuild_cache.dir
