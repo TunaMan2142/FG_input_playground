@@ -6,15 +6,27 @@
 #include <iostream>
 #include <string>
 #include <string_view>
+struct Edge{
+	int origin;
+	int destination;
+};
+
+// Global Constants
 constexpr int window_height = 600;
 constexpr int window_width = 800;
 constexpr float decay_rate = 5.0f;
+static constexpr std::array<Edge, 16> static_edges = {{
+	// outside perimeter
+	{7, 8}, {8, 9}, {9, 6}, {6, 3}, {3, 2}, {2, 1}, {1, 4}, {4, 7},
+	// neutral origin
+	{5, 1}, {5, 2}, {5, 3}, {5, 4}, {5, 6}, {5, 7}, {5, 8}, {5, 9}}};
 Vector2 screen_center = {static_cast<float>(window_width) / 2,
                          static_cast<float>(window_height) / 2};
 namespace dir {
 enum direction { UP = 0, DOWN = 1, LEFT = 2, RIGHT = 3 };
 }
 
+// Global Functions
 int SOCD_Cleaner(std::bitset<4> pos) {
   // pass by value to modify whatever the bits are directly
   if (pos[dir::UP] == pos[dir::DOWN]) {
@@ -46,6 +58,7 @@ int check_available_controllers() {
   //  std::cout << "no controllers available\n";
   return -1;
 };
+//structs
 struct Node {
   int node_id;
   Vector2 position;
@@ -83,6 +96,11 @@ struct Compass {
     };
   }
   void Draw() {
+		for (const auto& edge : static_edges){
+		Vector2 p1 = GetNode(edge.origin).position;
+		Vector2 p2 = GetNode(edge.destination).position;
+		DrawLineEx(p1, p2, 2.5f, Fade(DARKGRAY, 0.4f));
+		}
     for (const auto &node : nodes) {
       DrawCircleV(node.position, 14, BLACK);
     };
