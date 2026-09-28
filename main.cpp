@@ -1,7 +1,12 @@
+#include "assert.h"
 #include "raylib.h"
+#include <array>
 #include <bitset>
 #include <iostream>
 #include <string>
+constexpr int window_height = 600;
+constexpr int window_width = 800;
+Vector2 screen_center = {static_cast<float>(window_width)/2, static_cast<float>(window_height)/2};
 namespace dir {
 enum direction { UP = 0, DOWN = 1, LEFT = 2, RIGHT = 3 };
 }
@@ -31,17 +36,60 @@ int check_available_controllers() {
       return i;
     }
   }
-  std::cout << "no controllers available\n";
+  //  std::cout << "no controllers available\n";
   return -1;
-}
+};
+struct Node {
+  int node_id;
+  Vector2 position;
+  float light_intensity;
+};
+struct Compass {
+  std::array<Node, 9> nodes;
+  const float radius = window_width * 0.25;
+  const float k = 0.85; // adjusts the curvature of the input gate shape
+  const Vector2 node_offsets[9] = {
+      {-k, k},       // 1 (Down-Left)
+      {0.0f, 1.0f},  // 2 (Down)
+      {k, k},        // 3 (Down-Right)
+      {-1.0f, 0.0f}, // 4 (Left)
+      {0.0f, 0.0f},  // 5 (Neutral)
+      {1.0f, 0.0f},  // 6 (Right)
+      {-k, -k},      // 7 (Up-Left)
+      {0.0f, -1.0f}, // 8 (Up)
+      {k, -k}        // 9 (Up-Right)
+  };
+  Node &GetNode(int numpad_direction) {
+    assert(numpad_direction >= 1 && numpad_direction <= 9);
+    return nodes[numpad_direction - 1];
+  }
+	void init_nodes(Vector2 center, float radius){
+		for (int i = 0; i < 9; ++i){
+			nodes[i].node_id = i+1;
+			nodes[i].light_intensity = 0.0f;
+			//position calculation
+			nodes[i].position.x = center.x + (node_offsets[i].x * radius);
+			nodes[i].position.y = center.y + (node_offsets[i].y * radius);
+		};
+		}
+	void Draw(){
+		for(const auto& node : nodes){
+			DrawCircleV(node.position, 10, BLACK);
+		}
+
+
+
+	};
+};
+
 int main() {
 
   //		window parameters
   //-----------------------------------//
-  const int window_height = 600;
-  const int window_width = 800;
   InitWindow(window_width, window_height, "FG Input Reader");
   SetTargetFPS(60);
+	Compass Compass_obj = Compass();
+	Compass_obj.init_nodes(screen_center, Compass_obj.radius);
   //-----------------------------------//
 
   //		main operation loop
@@ -49,6 +97,7 @@ int main() {
   while (!WindowShouldClose()) {
     // input check logic before drawing a frame
     std::bitset<4> pos;
+    Vector2 node_positions[10];
     // Check if the raw joystick exists, regardless of whether Raylib recognized
     // its button layout
     /* keyboard implementation for debugging
@@ -73,17 +122,13 @@ pos[dir::RIGHT]	= IsKeyPressed(KEY_RIGHT);
                                          '\t' + GetGamepadName(gamepad));
 
     ClearBackground(LIGHTGRAY);
+		Compass_obj.Draw();
     // draw a standard xy croaa with cardinal directions with offset from center
     // of 1u draw a crozz for the conjoined directions with offset from center
     // 0.9u fo tthe GGST curved compass effect
     //
     // DrawText(text.c_str(), window_height / 2, window_width / 2, 20, BLACK);
-    Vector2 circle_center = {window_width / 2, window_height / 2};
-    for (int i = 0; i < 9; ++i) {
-      if (i > 6) {
-        DrawCircleV(circle_center, 10, MAROON);
-      }
-    }
+
     EndDrawing();
   }
   CloseWindow();
