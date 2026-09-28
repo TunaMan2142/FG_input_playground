@@ -26,7 +26,8 @@ int SOCD_Cleaner(std::bitset<4> pos) {
 int check_available_controllers() {
   int gamepad = -1;
   for (int i = 0; i <= 16; ++i) {
-    if (IsGamepadAvailable(i) && std::string_view(GetGamepadName(i)) == "Microsoft X-Box 360 pad") {
+    if (IsGamepadAvailable(i) &&
+        std::string_view(GetGamepadName(i)) == "Microsoft X-Box 360 pad") {
       return i;
     }
   }
@@ -68,10 +69,21 @@ pos[dir::RIGHT]	= IsKeyPressed(KEY_RIGHT);
     pos[dir::RIGHT] =
         IsGamepadButtonDown(gamepad, GAMEPAD_BUTTON_LEFT_FACE_RIGHT);
 
-    std::string text = "direction:\t" + (std::to_string(SOCD_Cleaner(pos)) + GetGamepadName(gamepad));
+    std::string text = "direction:\t" + (std::to_string(SOCD_Cleaner(pos)) +
+                                         '\t' + GetGamepadName(gamepad));
 
     ClearBackground(LIGHTGRAY);
-    DrawText(text.c_str(), 190, 200, 20, BLACK);
+    // draw a standard xy croaa with cardinal directions with offset from center
+    // of 1u draw a crozz for the conjoined directions with offset from center
+    // 0.9u fo tthe GGST curved compass effect
+    //
+    // DrawText(text.c_str(), window_height / 2, window_width / 2, 20, BLACK);
+    Vector2 circle_center = {window_width / 2, window_height / 2};
+    for (int i = 0; i < 9; ++i) {
+      if (i > 6) {
+        DrawCircleV(circle_center, 10, MAROON);
+      }
+    }
     EndDrawing();
   }
   CloseWindow();
