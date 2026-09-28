@@ -26,7 +26,7 @@ int SOCD_Cleaner(std::bitset<4> pos) {
 int check_available_controllers() {
   int gamepad = -1;
   for (int i = 0; i <= 16; ++i) {
-    if (IsGamepadAvailable(i)) {
+    if (IsGamepadAvailable(i) && std::string_view(GetGamepadName(i)) == "Microsoft X-Box 360 pad") {
       return i;
     }
   }
@@ -50,13 +50,6 @@ int main() {
     std::bitset<4> pos;
     // Check if the raw joystick exists, regardless of whether Raylib recognized
     // its button layout
-    if (IsGamepadAvailable(2)) {
-      std::cout << "Recognized gamepad: " << GetGamepadName(2) << std::endl;
-    } else {
-      // Raylib might see the device internally but refuse to flag it as an
-      // active gamepad
-      std::cout << "Device 0 not recognized as standard gamepad" << std::endl;
-    }
     /* keyboard implementation for debugging
 pos[dir::UP]	= IsKeyPressed(KEY_UP);
 pos[dir::DOWN]	= IsKeyPressed(KEY_DOWN);
@@ -75,7 +68,7 @@ pos[dir::RIGHT]	= IsKeyPressed(KEY_RIGHT);
     pos[dir::RIGHT] =
         IsGamepadButtonDown(gamepad, GAMEPAD_BUTTON_LEFT_FACE_RIGHT);
 
-    std::string text = "direction:\t" + std::to_string(SOCD_Cleaner(pos));
+    std::string text = "direction:\t" + (std::to_string(SOCD_Cleaner(pos)) + GetGamepadName(gamepad));
 
     ClearBackground(LIGHTGRAY);
     DrawText(text.c_str(), 190, 200, 20, BLACK);
