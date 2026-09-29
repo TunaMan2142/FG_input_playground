@@ -1,5 +1,6 @@
 #include "assert.h"
 #include "raylib.h"
+#include "raymath.h"
 #include <algorithm>
 #include <array>
 #include <bitset>
@@ -13,8 +14,8 @@ struct Edge {
 };
 
 // Global Constants
-constexpr int window_height = 600;
-constexpr int window_width = 800;
+constexpr int window_height = 900;
+constexpr int window_width = 1200;
 constexpr float decay_rate = 5.0f;
 static constexpr std::array<Edge, 16> static_edges = {{// outside perimeter
                                                        {7, 8},
@@ -126,22 +127,53 @@ struct Compass {
     };
   }
   void draw_comet(Vector2 start, Vector2 end, float life, Color color) {
-    constexpr int SLICES = 6;
+    constexpr int SLICES = 20;
     for (int s = 0; s < SLICES; ++s) {
       float t0 = static_cast<float>(s) / SLICES;
       float t1 = static_cast<float>(s + 1) / SLICES;
 
-      // calculate the ends of a slice
+      // calculate the start and end of a slice
       Vector2 point_s = {start.x + t0 * (end.x - start.x),
                          start.y + t0 * (end.y - start.y)};
-      Vector2 point_e = {end.x + t1 * (start.x - end.x),
-                         end.y + t1 * (start.y - end.y)};
+      Vector2 point_e = {start.x + t1 * (end.x - start.x),
+                         start.y + t1 * (end.y - start.y)};
       // calculate visuals for the comet
-      float thickness = 1.0f + 4.5f * t1;
+      float thickness = (1.0f + 4.5f * t1);
       float alpha = life * (0.15f + 0.85f * t1);
       // draw comet
       DrawLineEx(point_s, point_e, thickness, Fade(color, alpha));
     };
+  };
+  void draw_direction_indicator(Vector2 start, Vector2 end, float life,
+                                Color color) {
+    Vector2 direction_vector = Vector2Subtract(end, start);
+    float length =
+        sqrt(pow(direction_vector.x, 2) + pow(direction_vector.y, 2));
+    if (length < 0.001f)
+      return;
+    Vector2 normalized = {(direction_vector.x / length),
+                          (direction_vector.y / length)};
+    Vector2 perpendicular = {-normalized.y, normalized.x};
+    // parameters change this later when doing responsive layout and on the fly
+    // adjustments
+    constexpr float target_node_radius = 14.0f;
+    constexpr float arrow_length = 14.0f;
+    constexpr float arrow_half_width = 7.0f;
+    // triangle drawing stuff
+    // tip of the triangle
+    Vector2 v_tip = {end.x - normalized.x * target_node_radius,
+                     end.y - normalized.y * target_node_radius};
+    // center point of the triangle base
+    Vector2 base_center = {v_tip.x - normalized.x * arrow_length,
+                           v_tip.y - normalized.y * arrow_length};
+    // left tip of the base
+    Vector2 v_left = {base_center.x + perpendicular.x * arrow_half_width,
+                      base_center.y + perpendicular.y * arrow_half_width};
+    // right tip of the base
+    Vector2 v_right = {base_center.x - perpendicular.x * arrow_half_width,
+                       base_center.y - perpendicular.y * arrow_half_width};
+    float alpha = std::clamp(life, 0.0f, 1.0f);
+    DrawTriangle(v_tip, v_right, v_left, Fade(color, alpha));
   };
   void Draw() {
     for (const auto &edge : static_edges) {
@@ -155,12 +187,19 @@ struct Compass {
       draw_comet(start, end, transition.life, transition.trail_color);
     };
     for (const auto &node : nodes) {
-      DrawCircleV(node.position, 14, BLACK);
+      DrawCircleV(node.position, 14, DARKGRAY);
+    };
+    // draw the triangle thingy
+    for (const auto &transition : transitions) {
+      Vector2 start = GetNode(transition.source).position;
+      Vector2 end = GetNode(transition.destination).position;
+      draw_direction_indicator(start, end, transition.life,
+                               transition.trail_color);
     };
     for (const auto &node : nodes) {
       if (node.light_intensity > 0.0f) {
         DrawCircleV(node.position, 14.0f + 4.0f * node.light_intensity,
-                    Fade(MAROON, node.light_intensity));
+                    Fade(BLUE, node.light_intensity));
       };
     };
   };
