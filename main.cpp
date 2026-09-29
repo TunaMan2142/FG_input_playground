@@ -1,25 +1,40 @@
 #include "assert.h"
-#include <algorithm>
 #include "raylib.h"
+#include <algorithm>
 #include <array>
 #include <bitset>
 #include <iostream>
 #include <string>
 #include <string_view>
-struct Edge{
-	int origin;
-	int destination;
+#include <vector>
+struct Edge {
+  int origin;
+  int destination;
 };
 
 // Global Constants
 constexpr int window_height = 600;
 constexpr int window_width = 800;
 constexpr float decay_rate = 5.0f;
-static constexpr std::array<Edge, 16> static_edges = {{
-	// outside perimeter
-	{7, 8}, {8, 9}, {9, 6}, {6, 3}, {3, 2}, {2, 1}, {1, 4}, {4, 7},
-	// neutral origin
-	{5, 1}, {5, 2}, {5, 3}, {5, 4}, {5, 6}, {5, 7}, {5, 8}, {5, 9}}};
+static constexpr std::array<Edge, 16> static_edges = {{// outside perimeter
+                                                       {7, 8},
+                                                       {8, 9},
+                                                       {9, 6},
+                                                       {6, 3},
+                                                       {3, 2},
+                                                       {2, 1},
+                                                       {1, 4},
+                                                       {4, 7},
+                                                       // neutral origin
+                                                       {5, 1},
+                                                       {5, 2},
+                                                       {5, 3},
+                                                       {5, 4},
+                                                       {5, 6},
+                                                       {5, 7},
+                                                       {5, 8},
+                                                       {5, 9}}};
+
 Vector2 screen_center = {static_cast<float>(window_width) / 2,
                          static_cast<float>(window_height) / 2};
 namespace dir {
@@ -58,7 +73,21 @@ int check_available_controllers() {
   //  std::cout << "no controllers available\n";
   return -1;
 };
-//structs
+// structs
+struct Direction_change {
+  int source;
+  int destination;
+  Color trail_color;
+  float life;
+  float decay_rate;
+  Direction_change(int from, int to) {
+    source = from;
+    destination = to;
+    trail_color = LIME;
+    life = 2.0f;
+    decay_rate = 8.0f;
+  };
+};
 struct Node {
   int node_id;
   Vector2 position;
@@ -69,7 +98,7 @@ struct Compass {
   int current_direction = 5;
   int previous_direction = 5;
   const float radius = window_width * 0.25;
-  const float k = 0.85; // adjusts the curvature of the input gate shape
+  const float k = 0.85; // adjusts the curvature of the compass shape
   const Vector2 node_offsets[9] = {
       {-k, k},       // 1 (Down-Left)
       {0.0f, 1.0f},  // 2 (Down)
@@ -81,6 +110,7 @@ struct Compass {
       {0.0f, -1.0f}, // 8 (Up)
       {k, -k}        // 9 (Up-Right)
   };
+  std::vector<Direction_change> transitions;
   // ---------- compass methods
   Node &GetNode(int numpad_direction) {
     assert(numpad_direction >= 1 && numpad_direction <= 9);
@@ -95,12 +125,35 @@ struct Compass {
       nodes[i].position.y = center.y + (node_offsets[i].y * radius);
     };
   }
+  void draw_comet(Vector2 start, Vector2 end, float life, Color color) {
+    constexpr int SLICES = 6;
+    for (int s = 0; s < SLICES; ++s) {
+      float t0 = static_cast<float>(s) / SLICES;
+      float t1 = static_cast<float>(s + 1) / SLICES;
+
+      // calculate the ends of a slice
+      Vector2 point_s = {start.x + t0 * (end.x - start.x),
+                         start.y + t0 * (end.y - start.y)};
+      Vector2 point_e = {end.x + t1 * (start.x - end.x),
+                         end.y + t1 * (start.y - end.y)};
+      // calculate visuals for the comet
+      float thickness = 1.0f + 4.5f * t1;
+      float alpha = life * (0.15f + 0.85f * t1);
+      // draw comet
+      DrawLineEx(point_s, point_e, thickness, Fade(color, alpha));
+    };
+  };
   void Draw() {
-		for (const auto& edge : static_edges){
-		Vector2 p1 = GetNode(edge.origin).position;
-		Vector2 p2 = GetNode(edge.destination).position;
-		DrawLineEx(p1, p2, 2.5f, Fade(DARKGRAY, 0.4f));
-		}
+    for (const auto &edge : static_edges) {
+      Vector2 p1 = GetNode(edge.origin).position;
+      Vector2 p2 = GetNode(edge.destination).position;
+      DrawLineEx(p1, p2, 2.5f, Fade(DARKGRAY, 0.4f));
+    }
+    for (const auto &transition : transitions) {
+      Vector2 start = GetNode(transition.source).position;
+      Vector2 end = GetNode(transition.destination).position;
+      draw_comet(start, end, transition.life, transition.trail_color);
+    };
     for (const auto &node : nodes) {
       DrawCircleV(node.position, 14, BLACK);
     };
@@ -116,7 +169,13 @@ struct Compass {
     if (active_direction != current_direction) {
       previous_direction = current_direction;
       current_direction = active_direction;
-    }
+      // add new direction change to transitions vector
+      Direction_change transition =
+          Direction_change(previous_direction, active_direction);
+      transitions.push_back(transition);
+    };
+    // iterate over direction changes in transitions vector and decrease light
+    // intensity
     for (auto &node : nodes) {
       if (node.node_id == active_direction) {
         node.light_intensity = 1.0f;
@@ -124,6 +183,16 @@ struct Compass {
         node.light_intensity =
             std::max(0.0f, node.light_intensity - (decay_rate * delta_time));
       }
+    };
+    // lifetime or delete upon depletion
+    for (size_t i = 0; i < transitions.size();) {
+      transitions[i].life -= (transitions[i].decay_rate * delta_time);
+      if (transitions[i].life <= 0.0f) {
+        transitions[i] = transitions.back();
+        transitions.pop_back();
+      } else {
+        ++i;
+      };
     }
   };
 };
