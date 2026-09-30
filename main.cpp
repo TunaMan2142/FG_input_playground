@@ -4,13 +4,44 @@
 #include <algorithm>
 #include <array>
 #include <bitset>
+#include <deque>
 #include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
+
+// custom namespaces
+namespace dir {
+enum direction { UP = 0, DOWN = 1, LEFT = 2, RIGHT = 3 };
+}
+namespace btn {
+enum button { D = 0, A = 1, B = 2, C = 3 };
+}
+// structs
 struct Edge {
+
   int origin;
   int destination;
+};
+struct InputState {
+  int active_direction;
+  std::bitset<4> action_buttons;
+  // last state vs current state comparison thing
+  // comparison operator overloading to check if 2 objects of this type are
+  // identical between frames (for input history)
+  bool operator==(const InputState &other) const {
+    return active_direction == other.active_direction &&
+           action_buttons == other.action_buttons;
+  }
+  bool operator!=(const InputState &other) const { return !(*this == other); }
+  InputState(int direction, std::bitset<4> buttons) {
+    active_direction = direction;
+    action_buttons = buttons;
+  };
+};
+struct InputRecord {
+  InputState state;
+  int frame_count;
 };
 
 // Global Constants
@@ -38,9 +69,6 @@ static constexpr std::array<Edge, 16> static_edges = {{// outside perimeter
 
 Vector2 screen_center = {static_cast<float>(window_width) / 2,
                          static_cast<float>(window_height) / 2};
-namespace dir {
-enum direction { UP = 0, DOWN = 1, LEFT = 2, RIGHT = 3 };
-}
 
 // Global Functions
 int SOCD_Cleaner(std::bitset<4> pos) {
@@ -157,8 +185,8 @@ struct Compass {
     // parameters change this later when doing responsive layout and on the fly
     // adjustments
     constexpr float target_node_radius = 14.0f;
-    constexpr float arrow_length = 14.0f;
-    constexpr float arrow_half_width = 7.0f;
+    constexpr float arrow_length = 20.0f;
+    constexpr float arrow_half_width = 10.0f;
     // triangle drawing stuff
     // tip of the triangle
     Vector2 v_tip = {end.x - normalized.x * target_node_radius,
@@ -203,20 +231,20 @@ struct Compass {
       };
     };
   };
-  void Update(int active_direction,
+  void Update(InputState state,
               float delta_time) { // delta time via GetFrameTime();
-    if (active_direction != current_direction) {
+    if (state.active_direction != current_direction) {
       previous_direction = current_direction;
-      current_direction = active_direction;
+      current_direction = state.active_direction;
       // add new direction change to transitions vector
       Direction_change transition =
-          Direction_change(previous_direction, active_direction);
+          Direction_change(previous_direction, state.active_direction);
       transitions.push_back(transition);
     };
     // iterate over direction changes in transitions vector and decrease light
     // intensity
     for (auto &node : nodes) {
-      if (node.node_id == active_direction) {
+      if (node.node_id == state.active_direction) {
         node.light_intensity = 1.0f;
       } else {
         node.light_intensity =
@@ -235,6 +263,60 @@ struct Compass {
     }
   };
 };
+// Input history struct
+struct InputHistory {
+  std::deque<InputRecord> records;
+  int max_records = 12;
+  Vector2 origin_point = {20.0f, 20.0f};
+  float row_height = 70.0f;
+  float row_width = 240.0f;
+
+  // if current_state != records.front().state;
+  void Update(const InputState &current_state) {
+    if (records.empty()) {
+      // initializer list lmao
+      records.push_front(InputRecord{current_state, 1});
+      return;
+    };
+    if (current_state != records.front().state) {
+      records.push_front(InputRecord{current_state, 1});
+      if (records.size() > max_records) {
+        records.pop_back();
+      };
+    } else {
+      records.front().frame_count++;
+    };
+  };
+  void Draw() {
+    Rectangle history_background = {origin_point.x, origin_point.y,
+                                    row_width + 8.0f,
+                                    max_records * row_height + 4.0f};
+    //  void DrawRectangleRounded(Rectangle rec, float roundness, int segments,
+    //  Color color);
+    // DrawRectangleRounded(history_background, 0.5f, 36, Fade(DARKGRAY, 0.4f));
+    // iterate over every element of the records deque and draw a history record
+    // on a slightly darkened background
+    for (int i = 0; i < records.size(); ++i) {
+      if (records.empty())
+        return;
+      Rectangle entry_bg = {origin_point.x + 4.0f,
+                            origin_point.y + 2.0f + row_height * i, row_width,
+                            row_height};
+      if (i % 2 == 0) {
+        DrawRectangleRounded(entry_bg, 0.5f, 36, Fade(DARKGRAY, 0.2f));
+        // DrawText(text, x, y, size, color);
+        DrawText(std::to_string(records[i].state.active_direction).c_str(),
+                 origin_point.x + 5.0f,
+                 (origin_point.y + 2.0f + row_height * i) - 3.0f, 50, BLUE);
+      } else {
+        DrawRectangleRounded(entry_bg, 0.5f, 36, Fade(DARKGRAY, 0.5f));
+        DrawText(std::to_string(records[i].state.active_direction).c_str(),
+                 origin_point.x + 5.0f,
+                 (origin_point.y + 2.0f + row_height * i) - 3.0f, 50, BLUE);
+      };
+    };
+  };
+};
 // entry point
 int main() {
 
@@ -243,6 +325,7 @@ int main() {
   InitWindow(window_width, window_height, "FG Input Reader");
   SetTargetFPS(60);
   Compass Compass_obj = Compass();
+  InputHistory History_obj = InputHistory();
   Compass_obj.init_nodes(screen_center, Compass_obj.radius);
   //-----------------------------------//
 
@@ -269,12 +352,29 @@ pos[dir::RIGHT]	= IsKeyPressed(KEY_RIGHT);
         IsGamepadButtonDown(gamepad, GAMEPAD_BUTTON_LEFT_FACE_RIGHT);
 
     int active_dir = SOCD_Cleaner(pos);
-    std::string text = "direction:\t" + (std::to_string(SOCD_Cleaner(pos)) +
-                                         '\t' + GetGamepadName(gamepad));
+    // have to wrap this bitset into a similar cleaning function as the SOCD
+    // stuff to account for different layout or different games later
+    std::bitset<4> buttons;
+    buttons[btn::D] =
+        IsGamepadButtonDown(gamepad, GAMEPAD_BUTTON_RIGHT_FACE_DOWN);
+    buttons[btn::A] =
+        IsGamepadButtonDown(gamepad, GAMEPAD_BUTTON_RIGHT_FACE_LEFT);
+    buttons[btn::B] =
+        IsGamepadButtonDown(gamepad, GAMEPAD_BUTTON_RIGHT_FACE_UP);
+    buttons[btn::C] =
+        IsGamepadButtonDown(gamepad, GAMEPAD_BUTTON_LEFT_TRIGGER_1);
+    // std::string text = "direction:\t" + (std::to_string(SOCD_Cleaner(pos)) +
+    //                                     '\t' + GetGamepadName(gamepad));
+    InputState controller_state = InputState(active_dir, buttons);
+    // std::string text = std::to_string(SOCD_Cleaner(pos));
+    std::string text = buttons.to_string();
 
-    Compass_obj.Update(active_dir, GetFrameTime());
+    Compass_obj.Update(controller_state, GetFrameTime());
+    History_obj.Update(controller_state);
     ClearBackground(GRAY);
     Compass_obj.Draw();
+    History_obj.Draw();
+    DrawText(text.c_str(), (window_width - 50) / 2, 10, 50, BLUE);
     // draw a standard xy croaa with cardinal directions with offset from
     // center of 1u draw a crozz for the conjoined directions with offset from
     // center 0.9u fo tthe GGST curved compass effect
