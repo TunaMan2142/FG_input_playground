@@ -4,6 +4,7 @@
 #include <array>
 #include <bitset>
 #include <cassert>
+#include <cmath>
 #include <deque>
 #include <iostream>
 #include <string>
@@ -88,6 +89,9 @@ int socd_cleaner(std::bitset<4> pos) {
 
   return (5 + x - (3 * y));
 };
+// rewrite this to make it work on different operating systems, look into linux
+// users having to be members of the input group, see if there is a workaround
+// that omits that
 int check_available_controllers() {
   int gamepad = -1;
   for (int i = 0; i <= 16; ++i) {
@@ -127,17 +131,17 @@ struct Compass {
   int current_direction = 5;
   int previous_direction = 5;
   const float radius = window_width * 0.25;
-  const float k = 0.85; // adjusts the curvature of the compass shape
+  const float cf = 0.85; // adjusts the curvature of the compass shape
   const Vector2 node_offsets[9] = {
-      {-k, k},       // 1 (Down-Left)
+      {-cf, cf},       // 1 (Down-Left)
       {0.0F, 1.0F},  // 2 (Down)
-      {k, k},        // 3 (Down-Right)
+      {cf, cf},        // 3 (Down-Right)
       {-1.0F, 0.0F}, // 4 (Left)
       {0.0F, 0.0F},  // 5 (Neutral)
       {1.0F, 0.0F},  // 6 (Right)
-      {-k, -k},      // 7 (Up-Left)
+      {-cf, -cf},      // 7 (Up-Left)
       {0.0F, -1.0F}, // 8 (Up)
-      {k, -k}        // 9 (Up-Right)
+      {cf, -cf}        // 9 (Up-Right)
   };
   std::vector<DirectionChange> transitions;
   // ---------- compass methods
@@ -155,19 +159,18 @@ struct Compass {
     };
   }
   void draw_comet(Vector2 start, Vector2 end, float life, Color color) {
-    constexpr int SLICES = 20;
-    for (int s = 0; s < SLICES; ++s) {
-      float t0 = static_cast<float>(s) / SLICES;
-      float t1 = static_cast<float>(s + 1) / SLICES;
-
+    constexpr int slices = 20; // how many segments should the comet trail have, more = smoother
+    for (int s = 0; s < slices; ++s) {
+      float t0 = static_cast<float>(s) / slices;
+      float t1 = static_cast<float>(s + 1) / slices;
       // calculate the start and end of a slice
-      Vector2 point_s = {start.x + t0 * (end.x - start.x),
-                         start.y + t0 * (end.y - start.y)};
-      Vector2 point_e = {start.x + t1 * (end.x - start.x),
-                         start.y + t1 * (end.y - start.y)};
+      Vector2 point_s = {start.x + (t0 * (end.x - start.x)),
+                         start.y + (t0 * (end.y - start.y))};
+      Vector2 point_e = {start.x + (t1 * (end.x - start.x)),
+                         start.y + (t1 * (end.y - start.y))};
       // calculate visuals for the comet
-      float thickness = (1.0F + 4.5F * t1);
-      float alpha = life * (0.15F + 0.85F * t1);
+      float thickness = (1.0F + (4.5F * t1));
+      float alpha = life * (0.15F + (0.85F * t1));
       // draw comet
       DrawLineEx(point_s, point_e, thickness, Fade(color, alpha));
     };
@@ -177,8 +180,9 @@ struct Compass {
     Vector2 direction_vector = Vector2Subtract(end, start);
     float length =
         sqrt(pow(direction_vector.x, 2) + pow(direction_vector.y, 2));
-    if (length < 0.001F)
+    if (length < 0.001F) {
       return;
+    }
     Vector2 normalized = {(direction_vector.x / length),
                           (direction_vector.y / length)};
     Vector2 perpendicular = {-normalized.y, normalized.x};
@@ -189,17 +193,17 @@ struct Compass {
     constexpr float arrow_half_width = 10.0F;
     // triangle drawing stuff
     // tip of the triangle
-    Vector2 v_tip = {end.x - normalized.x * target_node_radius,
-                     end.y - normalized.y * target_node_radius};
+    Vector2 v_tip = {end.x - (normalized.x * target_node_radius),
+                     end.y - (normalized.y * target_node_radius)};
     // center point of the triangle base
-    Vector2 base_center = {v_tip.x - normalized.x * arrow_length,
-                           v_tip.y - normalized.y * arrow_length};
+    Vector2 base_center = {v_tip.x - (normalized.x * arrow_length),
+                           v_tip.y - (normalized.y * arrow_length)};
     // left tip of the base
-    Vector2 v_left = {base_center.x + perpendicular.x * arrow_half_width,
-                      base_center.y + perpendicular.y * arrow_half_width};
+    Vector2 v_left = {base_center.x + (perpendicular.x * arrow_half_width),
+                      base_center.y + (perpendicular.y * arrow_half_width)};
     // right tip of the base
-    Vector2 v_right = {base_center.x - perpendicular.x * arrow_half_width,
-                       base_center.y - perpendicular.y * arrow_half_width};
+    Vector2 v_right = {base_center.x - (perpendicular.x * arrow_half_width),
+                       base_center.y - (perpendicular.y * arrow_half_width)};
     float alpha = std::clamp(life, 0.0F, 1.0F);
     DrawTriangle(v_tip, v_right, v_left, Fade(color, alpha));
   };
@@ -252,7 +256,7 @@ struct Compass {
       }
     };
     // lifetime or delete upon depletion
-    for (size_t i = 0; i < transitions.size();) {
+    for (int i = 0; i < transitions.size();) {
       transitions[i].life -= (transitions[i].decay_rate * delta_time);
       if (transitions[i].life <= 0.0F) {
         transitions[i] = transitions.back();
@@ -284,7 +288,10 @@ struct InputHistory {
         records.pop_back();
       };
     } else {
+	  if (records.front().frame_count == 999){
+	  }else{
       records.front().frame_count++;
+	  };
     };
   };
   void draw() {
@@ -303,17 +310,34 @@ struct InputHistory {
       Rectangle entry_bg = {origin_point.x + 4.0F,
                             origin_point.y + 2.0F + row_height * i, row_width,
                             row_height};
+      // the final part will most likely pull 13 textures and display them in
+      // dir[1-9] + btn[A-D] format the draw text function will be reduced to
+      // just display the frame counter the input was not changed in
       if (i % 2 == 0) {
         DrawRectangleRounded(entry_bg, 0.5F, 36, Fade(DARKGRAY, 0.2F));
         // DrawText(text, x, y, size, color);
+        // draw input state
         DrawText(std::to_string(records[i].state.active_direction).c_str(),
-                 (origin_point.x + entry_bg.width)/5,
-                 (origin_point.y + (row_height/3) + (row_height * i)), 50, BLUE);
+                 (origin_point.x + entry_bg.width) / 5,
+                 (origin_point.y + (row_height / 3) + (row_height * i)), 50,
+                 BLUE);
+        // draw frame counter
+        DrawText(std::to_string(records[i].frame_count).c_str(),
+                 (origin_point.x + (3 * (entry_bg.width / 5))),
+                 (origin_point.y + (row_height / 3) + (row_height * i)), 50,
+                 BLACK);
       } else {
         DrawRectangleRounded(entry_bg, 0.5F, 36, Fade(DARKGRAY, 0.5F));
+        // draw input state
         DrawText(std::to_string(records[i].state.active_direction).c_str(),
-                 (origin_point.x + entry_bg.width)/5,
-                 (origin_point.y + (row_height/3) + (row_height * i)), 50, BLUE);
+                 (origin_point.x + entry_bg.width) / 5,
+                 (origin_point.y + (row_height / 3) + (row_height * i)), 50,
+                 BLUE);
+        // draw frame counter
+        DrawText(std::to_string(records[i].frame_count).c_str(),
+                 (origin_point.x + (3 * (entry_bg.width / 5))),
+                 (origin_point.y + (row_height / 3) + (row_height * i)), 50,
+                 BLACK);
       };
     };
   };
