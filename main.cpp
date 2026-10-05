@@ -10,7 +10,6 @@
 #include <string>
 #include <string_view>
 #include <vector>
-
 // custom namespaces
 namespace dir {
 enum direction { UP = 0, DOWN = 1, LEFT = 2, RIGHT = 3 };
@@ -141,7 +140,7 @@ struct Compass {
       {1.0F, 0.0F},  // 6 (Right)
       {-cf, -cf},      // 7 (Up-Left)
       {0.0F, -1.0F}, // 8 (Up)
-      {cf, -cf}        // 9 (Up-Right)
+      {cf, -cf},        // 9 (Up-Right)
   };
   std::vector<DirectionChange> transitions;
   // ---------- compass methods
