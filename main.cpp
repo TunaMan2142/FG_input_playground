@@ -389,6 +389,17 @@ int main() {
   InputHistory history_obj = InputHistory();
   compass_obj.init_nodes(screen_center, compass_obj.radius);
   //-----------------------------------//
+  //TODO:
+  //1. load textures for all 9 directions from the compass
+  //2. load textures for all 4 action buttons
+  //3. replace number notation for history display with direction icon
+  //4. replace top action indicator with a history entry with colored icons for active and grayed-out for inactive
+  //5. figure out how to make the window capture properly in obs
+  //6. make the window elements dynamically resizeable and draggable
+  //7. enable the user to select a controller from an inventory drop down list
+  //8. enable color customization for colored elements
+  //9. enable saving the settings to persist on restart
+  //10.enable the option to make the window transparent to be used as an overlay in obs
 
   //		main operation loop
 
