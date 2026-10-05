@@ -48,27 +48,33 @@ struct InputRecord {
 constexpr int window_height = 900;
 constexpr int window_width = 1200;
 constexpr float decay_rate = 5.0F;
-static constexpr std::array<Edge, 16> static_edges = {{// outside perimeter
-                                                       {7, 8},
-                                                       {8, 9},
-                                                       {9, 6},
-                                                       {6, 3},
-                                                       {3, 2},
-                                                       {2, 1},
-                                                       {1, 4},
-                                                       {4, 7},
-                                                       // neutral origin
-                                                       {5, 1},
-                                                       {5, 2},
-                                                       {5, 3},
-                                                       {5, 4},
-                                                       {5, 6},
-                                                       {5, 7},
-                                                       {5, 8},
-                                                       {5, 9}}};
+static constexpr std::array<Edge, 16> static_edges = {
+    {
+        // outside perimeter
+        {7, 8},
+        {8, 9},
+        {9, 6},
+        {6, 3},
+        {3, 2},
+        {2, 1},
+        {1, 4},
+        {4, 7},
+        // neutral origin
+        {5, 1},
+        {5, 2},
+        {5, 3},
+        {5, 4},
+        {5, 6},
+        {5, 7},
+        {5, 8},
+        {5, 9},
+    },
+};
 
-Vector2 screen_center = {static_cast<float>(window_width) / 2,
-                         static_cast<float>(window_height) / 2};
+Vector2 screen_center = {
+    static_cast<float>(window_width) / 2,
+    static_cast<float>(window_height) / 2,
+};
 
 // Global Functions
 int socd_cleaner(std::bitset<4> pos) {
@@ -85,12 +91,24 @@ int socd_cleaner(std::bitset<4> pos) {
   // into 1-9 integers numpad notation
   int x = static_cast<int>(pos[dir::RIGHT]) - static_cast<int>(pos[dir::LEFT]);
   int y = static_cast<int>(pos[dir::DOWN]) - static_cast<int>(pos[dir::UP]);
+  //	|	(-1, -1)	(0, -1)		(1, -1)		|
+  //	|	(-1, 0)		(0, 0)		(1, 0)		|
+  //	|	(-1, 1)		(0, 1)		(1, 1)		|
+  //
+  //			|
+  //			V
+  //	|	7	8	9	|
+  //	|	4	5	6	|
+  //	|	1	2	3	|
 
   return (5 + x - (3 * y));
 };
 // rewrite this to make it work on different operating systems, look into linux
 // users having to be members of the input group, see if there is a workaround
 // that omits that
+// generally id = 0 seems to work on windows, I guess this needs an OS flag and
+// a separate function for Linux and Windows based systems to account for
+// differences in device enumeration
 int check_available_controllers() {
   int gamepad = -1;
   for (int i = 0; i <= 16; ++i) {
@@ -105,7 +123,6 @@ int check_available_controllers() {
   //  std::cout << "no controllers available\n";
   return -1;
 };
-// structs
 struct DirectionChange {
   int source;
   int destination;
@@ -132,15 +149,15 @@ struct Compass {
   const float radius = window_width * 0.25;
   const float cf = 0.85; // adjusts the curvature of the compass shape
   const Vector2 node_offsets[9] = {
-      {-cf, cf},       // 1 (Down-Left)
+      {-cf, cf},     // 1 (Down-Left)
       {0.0F, 1.0F},  // 2 (Down)
-      {cf, cf},        // 3 (Down-Right)
+      {cf, cf},      // 3 (Down-Right)
       {-1.0F, 0.0F}, // 4 (Left)
       {0.0F, 0.0F},  // 5 (Neutral)
       {1.0F, 0.0F},  // 6 (Right)
-      {-cf, -cf},      // 7 (Up-Left)
+      {-cf, -cf},    // 7 (Up-Left)
       {0.0F, -1.0F}, // 8 (Up)
-      {cf, -cf},        // 9 (Up-Right)
+      {cf, -cf},     // 9 (Up-Right)
   };
   std::vector<DirectionChange> transitions;
   // ---------- compass methods
@@ -157,16 +174,22 @@ struct Compass {
       nodes[i].position.y = center.y + (node_offsets[i].y * radius);
     };
   }
+  // draws the transition comet on state change
   void draw_comet(Vector2 start, Vector2 end, float life, Color color) {
-    constexpr int slices = 20; // how many segments should the comet trail have, more = smoother
+    constexpr int slices =
+        20; // how many segments should the comet trail have, more = smoother
     for (int s = 0; s < slices; ++s) {
       float t0 = static_cast<float>(s) / slices;
       float t1 = static_cast<float>(s + 1) / slices;
       // calculate the start and end of a slice
-      Vector2 point_s = {start.x + (t0 * (end.x - start.x)),
-                         start.y + (t0 * (end.y - start.y))};
-      Vector2 point_e = {start.x + (t1 * (end.x - start.x)),
-                         start.y + (t1 * (end.y - start.y))};
+      Vector2 point_s = {
+          start.x + (t0 * (end.x - start.x)),
+          start.y + (t0 * (end.y - start.y)),
+      };
+      Vector2 point_e = {
+          start.x + (t1 * (end.x - start.x)),
+          start.y + (t1 * (end.y - start.y)),
+      };
       // calculate visuals for the comet
       float thickness = (1.0F + (4.5F * t1));
       float alpha = life * (0.15F + (0.85F * t1));
@@ -174,6 +197,7 @@ struct Compass {
       DrawLineEx(point_s, point_e, thickness, Fade(color, alpha));
     };
   };
+  // draws the arrowhead of the transition comet
   void draw_direction_indicator(Vector2 start, Vector2 end, float life,
                                 Color color) {
     Vector2 direction_vector = Vector2Subtract(end, start);
@@ -182,8 +206,10 @@ struct Compass {
     if (length < 0.001F) {
       return;
     }
-    Vector2 normalized = {(direction_vector.x / length),
-                          (direction_vector.y / length)};
+    Vector2 normalized = {
+        (direction_vector.x / length),
+        (direction_vector.y / length),
+    };
     Vector2 perpendicular = {-normalized.y, normalized.x};
     // parameters change this later when doing responsive layout and on the fly
     // adjustments
@@ -192,17 +218,25 @@ struct Compass {
     constexpr float arrow_half_width = 10.0F;
     // triangle drawing stuff
     // tip of the triangle
-    Vector2 v_tip = {end.x - (normalized.x * target_node_radius),
-                     end.y - (normalized.y * target_node_radius)};
+    Vector2 v_tip = {
+        end.x - (normalized.x * target_node_radius),
+        end.y - (normalized.y * target_node_radius),
+    };
     // center point of the triangle base
-    Vector2 base_center = {v_tip.x - (normalized.x * arrow_length),
-                           v_tip.y - (normalized.y * arrow_length)};
+    Vector2 base_center = {
+        v_tip.x - (normalized.x * arrow_length),
+        v_tip.y - (normalized.y * arrow_length),
+    };
     // left tip of the base
-    Vector2 v_left = {base_center.x + (perpendicular.x * arrow_half_width),
-                      base_center.y + (perpendicular.y * arrow_half_width)};
+    Vector2 v_left = {
+        base_center.x + (perpendicular.x * arrow_half_width),
+        base_center.y + (perpendicular.y * arrow_half_width),
+    };
     // right tip of the base
-    Vector2 v_right = {base_center.x - (perpendicular.x * arrow_half_width),
-                       base_center.y - (perpendicular.y * arrow_half_width)};
+    Vector2 v_right = {
+        base_center.x - (perpendicular.x * arrow_half_width),
+        base_center.y - (perpendicular.y * arrow_half_width),
+    };
     float alpha = std::clamp(life, 0.0F, 1.0F);
     DrawTriangle(v_tip, v_right, v_left, Fade(color, alpha));
   };
@@ -287,10 +321,10 @@ struct InputHistory {
         records.pop_back();
       };
     } else {
-	  if (records.front().frame_count == 999){
-	  }else{
-      records.front().frame_count++;
-	  };
+      if (records.front().frame_count == 999) {
+      } else {
+        records.front().frame_count++;
+      };
     };
   };
   void draw() {
@@ -306,9 +340,12 @@ struct InputHistory {
       if (records.empty()) {
         return;
       };
-      Rectangle entry_bg = {origin_point.x + 4.0F,
-                            origin_point.y + 2.0F + row_height * i, row_width,
-                            row_height};
+      Rectangle entry_bg = {
+          origin_point.x + 4.0F,
+          origin_point.y + 2.0F + row_height * i,
+          row_width,
+          row_height,
+      };
       // the final part will most likely pull 13 textures and display them in
       // dir[1-9] + btn[A-D] format the draw text function will be reduced to
       // just display the frame counter the input was not changed in
