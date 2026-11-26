@@ -18,3 +18,4 @@ Back to the input reader console:
         2. a column display of last inputs read by the tool (see any fighting game)
         3. an ability to have a custom string of erquired inputs to sequentially clear (with loop option)
         BONUS: an ability to pull the custom strings off a website (not needed)
+        hi

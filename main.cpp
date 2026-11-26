@@ -1,15 +1,15 @@
-#include "assert.h"
 #include "raylib.h"
 #include "raymath.h"
 #include <algorithm>
 #include <array>
 #include <bitset>
+#include <cassert>
+#include <cmath>
 #include <deque>
 #include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
-
 // custom namespaces
 namespace dir {
 enum direction { UP = 0, DOWN = 1, LEFT = 2, RIGHT = 3 };
@@ -47,31 +47,37 @@ struct InputRecord {
 // Global Constants
 constexpr int window_height = 900;
 constexpr int window_width = 1200;
-constexpr float decay_rate = 5.0f;
-static constexpr std::array<Edge, 16> static_edges = {{// outside perimeter
-                                                       {7, 8},
-                                                       {8, 9},
-                                                       {9, 6},
-                                                       {6, 3},
-                                                       {3, 2},
-                                                       {2, 1},
-                                                       {1, 4},
-                                                       {4, 7},
-                                                       // neutral origin
-                                                       {5, 1},
-                                                       {5, 2},
-                                                       {5, 3},
-                                                       {5, 4},
-                                                       {5, 6},
-                                                       {5, 7},
-                                                       {5, 8},
-                                                       {5, 9}}};
+constexpr float decay_rate = 5.0F;
+static constexpr std::array<Edge, 16> static_edges = {
+    {
+        // outside perimeter
+        {7, 8},
+        {8, 9},
+        {9, 6},
+        {6, 3},
+        {3, 2},
+        {2, 1},
+        {1, 4},
+        {4, 7},
+        // neutral origin
+        {5, 1},
+        {5, 2},
+        {5, 3},
+        {5, 4},
+        {5, 6},
+        {5, 7},
+        {5, 8},
+        {5, 9},
+    },
+};
 
-Vector2 screen_center = {static_cast<float>(window_width) / 2,
-                         static_cast<float>(window_height) / 2};
+Vector2 screen_center = {
+    static_cast<float>(window_width) / 2,
+    static_cast<float>(window_height) / 2,
+};
 
 // Global Functions
-int SOCD_Cleaner(std::bitset<4> pos) {
+int socd_cleaner(std::bitset<4> pos) {
   // pass by value to modify whatever the bits are directly
   if (pos[dir::UP] == pos[dir::DOWN]) {
     pos.reset(dir::UP);
@@ -85,9 +91,24 @@ int SOCD_Cleaner(std::bitset<4> pos) {
   // into 1-9 integers numpad notation
   int x = static_cast<int>(pos[dir::RIGHT]) - static_cast<int>(pos[dir::LEFT]);
   int y = static_cast<int>(pos[dir::DOWN]) - static_cast<int>(pos[dir::UP]);
+  //	|	(-1, -1)	(0, -1)		(1, -1)		|
+  //	|	(-1, 0)		(0, 0)		(1, 0)		|
+  //	|	(-1, 1)		(0, 1)		(1, 1)		|
+  //
+  //			|
+  //			V
+  //	|	7	8	9	|
+  //	|	4	5	6	|
+  //	|	1	2	3	|
 
-  return (5 + x - 3 * y);
+  return (5 + x - (3 * y));
 };
+// rewrite this to make it work on different operating systems, look into linux
+// users having to be members of the input group, see if there is a workaround
+// that omits that
+// generally id = 0 seems to work on windows, I guess this needs an OS flag and
+// a separate function for Linux and Windows based systems to account for
+// differences in device enumeration
 int check_available_controllers() {
   int gamepad = -1;
   for (int i = 0; i <= 16; ++i) {
@@ -102,19 +123,18 @@ int check_available_controllers() {
   //  std::cout << "no controllers available\n";
   return -1;
 };
-// structs
-struct Direction_change {
+struct DirectionChange {
   int source;
   int destination;
   Color trail_color;
   float life;
   float decay_rate;
-  Direction_change(int from, int to) {
+  DirectionChange(int from, int to) {
     source = from;
     destination = to;
     trail_color = LIME;
-    life = 2.0f;
-    decay_rate = 8.0f;
+    life = 2.0F;
+    decay_rate = 8.0F;
   };
 };
 struct Node {
@@ -127,91 +147,108 @@ struct Compass {
   int current_direction = 5;
   int previous_direction = 5;
   const float radius = window_width * 0.25;
-  const float k = 0.85; // adjusts the curvature of the compass shape
+  const float cf = 0.85; // adjusts the curvature of the compass shape
   const Vector2 node_offsets[9] = {
-      {-k, k},       // 1 (Down-Left)
-      {0.0f, 1.0f},  // 2 (Down)
-      {k, k},        // 3 (Down-Right)
-      {-1.0f, 0.0f}, // 4 (Left)
-      {0.0f, 0.0f},  // 5 (Neutral)
-      {1.0f, 0.0f},  // 6 (Right)
-      {-k, -k},      // 7 (Up-Left)
-      {0.0f, -1.0f}, // 8 (Up)
-      {k, -k}        // 9 (Up-Right)
+      {-cf, cf},     // 1 (Down-Left)
+      {0.0F, 1.0F},  // 2 (Down)
+      {cf, cf},      // 3 (Down-Right)
+      {-1.0F, 0.0F}, // 4 (Left)
+      {0.0F, 0.0F},  // 5 (Neutral)
+      {1.0F, 0.0F},  // 6 (Right)
+      {-cf, -cf},    // 7 (Up-Left)
+      {0.0F, -1.0F}, // 8 (Up)
+      {cf, -cf},     // 9 (Up-Right)
   };
-  std::vector<Direction_change> transitions;
+  std::vector<DirectionChange> transitions;
   // ---------- compass methods
-  Node &GetNode(int numpad_direction) {
+  Node &get_node(int numpad_direction) {
     assert(numpad_direction >= 1 && numpad_direction <= 9);
     return nodes[numpad_direction - 1];
   }
   void init_nodes(Vector2 center, float radius) {
     for (int i = 0; i < 9; ++i) {
       nodes[i].node_id = i + 1;
-      nodes[i].light_intensity = 0.0f;
+      nodes[i].light_intensity = 0.0F;
       // position calculation
       nodes[i].position.x = center.x + (node_offsets[i].x * radius);
       nodes[i].position.y = center.y + (node_offsets[i].y * radius);
     };
   }
+  // draws the transition comet on state change
   void draw_comet(Vector2 start, Vector2 end, float life, Color color) {
-    constexpr int SLICES = 20;
-    for (int s = 0; s < SLICES; ++s) {
-      float t0 = static_cast<float>(s) / SLICES;
-      float t1 = static_cast<float>(s + 1) / SLICES;
-
+    constexpr int slices =
+        20; // how many segments should the comet trail have, more = smoother
+    for (int s = 0; s < slices; ++s) {
+      float t0 = static_cast<float>(s) / slices;
+      float t1 = static_cast<float>(s + 1) / slices;
       // calculate the start and end of a slice
-      Vector2 point_s = {start.x + t0 * (end.x - start.x),
-                         start.y + t0 * (end.y - start.y)};
-      Vector2 point_e = {start.x + t1 * (end.x - start.x),
-                         start.y + t1 * (end.y - start.y)};
+      Vector2 point_s = {
+          start.x + (t0 * (end.x - start.x)),
+          start.y + (t0 * (end.y - start.y)),
+      };
+      Vector2 point_e = {
+          start.x + (t1 * (end.x - start.x)),
+          start.y + (t1 * (end.y - start.y)),
+      };
       // calculate visuals for the comet
-      float thickness = (1.0f + 4.5f * t1);
-      float alpha = life * (0.15f + 0.85f * t1);
+      float thickness = (1.0F + (4.5F * t1));
+      float alpha = life * (0.15F + (0.85F * t1));
       // draw comet
       DrawLineEx(point_s, point_e, thickness, Fade(color, alpha));
     };
   };
+  // draws the arrowhead of the transition comet
   void draw_direction_indicator(Vector2 start, Vector2 end, float life,
                                 Color color) {
     Vector2 direction_vector = Vector2Subtract(end, start);
     float length =
         sqrt(pow(direction_vector.x, 2) + pow(direction_vector.y, 2));
-    if (length < 0.001f)
+    if (length < 0.001F) {
       return;
-    Vector2 normalized = {(direction_vector.x / length),
-                          (direction_vector.y / length)};
+    }
+    Vector2 normalized = {
+        (direction_vector.x / length),
+        (direction_vector.y / length),
+    };
     Vector2 perpendicular = {-normalized.y, normalized.x};
     // parameters change this later when doing responsive layout and on the fly
     // adjustments
-    constexpr float target_node_radius = 14.0f;
-    constexpr float arrow_length = 20.0f;
-    constexpr float arrow_half_width = 10.0f;
+    constexpr float target_node_radius = 14.0F;
+    constexpr float arrow_length = 20.0F;
+    constexpr float arrow_half_width = 10.0F;
     // triangle drawing stuff
     // tip of the triangle
-    Vector2 v_tip = {end.x - normalized.x * target_node_radius,
-                     end.y - normalized.y * target_node_radius};
+    Vector2 v_tip = {
+        end.x - (normalized.x * target_node_radius),
+        end.y - (normalized.y * target_node_radius),
+    };
     // center point of the triangle base
-    Vector2 base_center = {v_tip.x - normalized.x * arrow_length,
-                           v_tip.y - normalized.y * arrow_length};
+    Vector2 base_center = {
+        v_tip.x - (normalized.x * arrow_length),
+        v_tip.y - (normalized.y * arrow_length),
+    };
     // left tip of the base
-    Vector2 v_left = {base_center.x + perpendicular.x * arrow_half_width,
-                      base_center.y + perpendicular.y * arrow_half_width};
+    Vector2 v_left = {
+        base_center.x + (perpendicular.x * arrow_half_width),
+        base_center.y + (perpendicular.y * arrow_half_width),
+    };
     // right tip of the base
-    Vector2 v_right = {base_center.x - perpendicular.x * arrow_half_width,
-                       base_center.y - perpendicular.y * arrow_half_width};
-    float alpha = std::clamp(life, 0.0f, 1.0f);
+    Vector2 v_right = {
+        base_center.x - (perpendicular.x * arrow_half_width),
+        base_center.y - (perpendicular.y * arrow_half_width),
+    };
+    float alpha = std::clamp(life, 0.0F, 1.0F);
     DrawTriangle(v_tip, v_right, v_left, Fade(color, alpha));
   };
-  void Draw() {
+  void draw() {
     for (const auto &edge : static_edges) {
-      Vector2 p1 = GetNode(edge.origin).position;
-      Vector2 p2 = GetNode(edge.destination).position;
-      DrawLineEx(p1, p2, 2.5f, Fade(DARKGRAY, 0.4f));
+      Vector2 p1 = get_node(edge.origin).position;
+      Vector2 p2 = get_node(edge.destination).position;
+      DrawLineEx(p1, p2, 2.5F, Fade(DARKGRAY, 0.4F));
     }
     for (const auto &transition : transitions) {
-      Vector2 start = GetNode(transition.source).position;
-      Vector2 end = GetNode(transition.destination).position;
+      Vector2 start = get_node(transition.source).position;
+      Vector2 end = get_node(transition.destination).position;
       draw_comet(start, end, transition.life, transition.trail_color);
     };
     for (const auto &node : nodes) {
@@ -219,42 +256,42 @@ struct Compass {
     };
     // draw the triangle thingy
     for (const auto &transition : transitions) {
-      Vector2 start = GetNode(transition.source).position;
-      Vector2 end = GetNode(transition.destination).position;
+      Vector2 start = get_node(transition.source).position;
+      Vector2 end = get_node(transition.destination).position;
       draw_direction_indicator(start, end, transition.life,
                                transition.trail_color);
     };
     for (const auto &node : nodes) {
-      if (node.light_intensity > 0.0f) {
-        DrawCircleV(node.position, 14.0f + 4.0f * node.light_intensity,
+      if (node.light_intensity > 0.0F) {
+        DrawCircleV(node.position, 14.0F + (4.0F * node.light_intensity),
                     Fade(BLUE, node.light_intensity));
       };
     };
   };
-  void Update(InputState state,
+  void update(InputState state,
               float delta_time) { // delta time via GetFrameTime();
     if (state.active_direction != current_direction) {
       previous_direction = current_direction;
       current_direction = state.active_direction;
       // add new direction change to transitions vector
-      Direction_change transition =
-          Direction_change(previous_direction, state.active_direction);
+      DirectionChange transition =
+          DirectionChange(previous_direction, state.active_direction);
       transitions.push_back(transition);
     };
     // iterate over direction changes in transitions vector and decrease light
     // intensity
     for (auto &node : nodes) {
       if (node.node_id == state.active_direction) {
-        node.light_intensity = 1.0f;
+        node.light_intensity = 1.0F;
       } else {
         node.light_intensity =
-            std::max(0.0f, node.light_intensity - (decay_rate * delta_time));
+            std::max(0.0F, node.light_intensity - (decay_rate * delta_time));
       }
     };
     // lifetime or delete upon depletion
-    for (size_t i = 0; i < transitions.size();) {
+    for (int i = 0; i < transitions.size();) {
       transitions[i].life -= (transitions[i].decay_rate * delta_time);
-      if (transitions[i].life <= 0.0f) {
+      if (transitions[i].life <= 0.0F) {
         transitions[i] = transitions.back();
         transitions.pop_back();
       } else {
@@ -267,12 +304,12 @@ struct Compass {
 struct InputHistory {
   std::deque<InputRecord> records;
   int max_records = 12;
-  Vector2 origin_point = {20.0f, 20.0f};
-  float row_height = 70.0f;
-  float row_width = 240.0f;
+  Vector2 origin_point = {20.0F, 20.0F};
+  float row_height = 70.0F;
+  float row_width = 240.0F;
 
   // if current_state != records.front().state;
-  void Update(const InputState &current_state) {
+  void update(const InputState &current_state) {
     if (records.empty()) {
       // initializer list lmao
       records.push_front(InputRecord{current_state, 1});
@@ -284,35 +321,59 @@ struct InputHistory {
         records.pop_back();
       };
     } else {
-      records.front().frame_count++;
+      if (records.front().frame_count == 999) {
+      } else {
+        records.front().frame_count++;
+      };
     };
   };
-  void Draw() {
+  void draw() {
     Rectangle history_background = {origin_point.x, origin_point.y,
-                                    row_width + 8.0f,
-                                    max_records * row_height + 4.0f};
+                                    row_width + 8.0F,
+                                    max_records * row_height + 4.0F};
     //  void DrawRectangleRounded(Rectangle rec, float roundness, int segments,
     //  Color color);
     // DrawRectangleRounded(history_background, 0.5f, 36, Fade(DARKGRAY, 0.4f));
     // iterate over every element of the records deque and draw a history record
     // on a slightly darkened background
     for (int i = 0; i < records.size(); ++i) {
-      if (records.empty())
+      if (records.empty()) {
         return;
-      Rectangle entry_bg = {origin_point.x + 4.0f,
-                            origin_point.y + 2.0f + row_height * i, row_width,
-                            row_height};
+      };
+      Rectangle entry_bg = {
+          origin_point.x + 4.0F,
+          origin_point.y + 2.0F + row_height * i,
+          row_width,
+          row_height,
+      };
+      // the final part will most likely pull 13 textures and display them in
+      // dir[1-9] + btn[A-D] format the draw text function will be reduced to
+      // just display the frame counter the input was not changed in
       if (i % 2 == 0) {
-        DrawRectangleRounded(entry_bg, 0.5f, 36, Fade(DARKGRAY, 0.2f));
+        DrawRectangleRounded(entry_bg, 0.5F, 36, Fade(DARKGRAY, 0.2F));
         // DrawText(text, x, y, size, color);
+        // draw input state
         DrawText(std::to_string(records[i].state.active_direction).c_str(),
-                 origin_point.x + 5.0f,
-                 (origin_point.y + 2.0f + row_height * i) - 3.0f, 50, BLUE);
+                 (origin_point.x + entry_bg.width) / 5,
+                 (origin_point.y + (row_height / 3) + (row_height * i)), 50,
+                 BLUE);
+        // draw frame counter
+        DrawText(std::to_string(records[i].frame_count).c_str(),
+                 (origin_point.x + (3 * (entry_bg.width / 5))),
+                 (origin_point.y + (row_height / 3) + (row_height * i)), 50,
+                 BLACK);
       } else {
-        DrawRectangleRounded(entry_bg, 0.5f, 36, Fade(DARKGRAY, 0.5f));
+        DrawRectangleRounded(entry_bg, 0.5F, 36, Fade(DARKGRAY, 0.5F));
+        // draw input state
         DrawText(std::to_string(records[i].state.active_direction).c_str(),
-                 origin_point.x + 5.0f,
-                 (origin_point.y + 2.0f + row_height * i) - 3.0f, 50, BLUE);
+                 (origin_point.x + entry_bg.width) / 5,
+                 (origin_point.y + (row_height / 3) + (row_height * i)), 50,
+                 BLUE);
+        // draw frame counter
+        DrawText(std::to_string(records[i].frame_count).c_str(),
+                 (origin_point.x + (3 * (entry_bg.width / 5))),
+                 (origin_point.y + (row_height / 3) + (row_height * i)), 50,
+                 BLACK);
       };
     };
   };
@@ -324,10 +385,21 @@ int main() {
   //-----------------------------------//
   InitWindow(window_width, window_height, "FG Input Reader");
   SetTargetFPS(60);
-  Compass Compass_obj = Compass();
-  InputHistory History_obj = InputHistory();
-  Compass_obj.init_nodes(screen_center, Compass_obj.radius);
+  Compass compass_obj = Compass();
+  InputHistory history_obj = InputHistory();
+  compass_obj.init_nodes(screen_center, compass_obj.radius);
   //-----------------------------------//
+  //TODO:
+  //1. load textures for all 9 directions from the compass
+  //2. load textures for all 4 action buttons
+  //3. replace number notation for history display with direction icon
+  //4. replace top action indicator with a history entry with colored icons for active and grayed-out for inactive
+  //5. figure out how to make the window capture properly in obs
+  //6. make the window elements dynamically resizeable and draggable
+  //7. enable the user to select a controller from an inventory drop down list
+  //8. enable color customization for colored elements
+  //9. enable saving the settings to persist on restart
+  //10.enable the option to make the window transparent to be used as an overlay in obs
 
   //		main operation loop
 
@@ -352,7 +424,7 @@ pos[dir::RIGHT]	= IsKeyPressed(KEY_RIGHT);
     pos[dir::RIGHT] =
         IsGamepadButtonDown(gamepad, GAMEPAD_BUTTON_LEFT_FACE_RIGHT);
 
-    int active_dir = SOCD_Cleaner(pos);
+    int active_dir = socd_cleaner(pos);
     // have to wrap this bitset into a similar cleaning function as the SOCD
     // stuff to account for different layout or different games later
     std::bitset<4> buttons;
@@ -364,17 +436,17 @@ pos[dir::RIGHT]	= IsKeyPressed(KEY_RIGHT);
         IsGamepadButtonDown(gamepad, GAMEPAD_BUTTON_RIGHT_FACE_UP);
     buttons[btn::C] =
         IsGamepadButtonDown(gamepad, GAMEPAD_BUTTON_LEFT_TRIGGER_1);
-    // std::string text = "direction:\t" + (std::to_string(SOCD_Cleaner(pos)) +
+    // std::string text = "direction:\t" + (std::to_string(socd_cleaner(pos)) +
     //                                     '\t' + GetGamepadName(gamepad));
     InputState controller_state = InputState(active_dir, buttons);
-    // std::string text = std::to_string(SOCD_Cleaner(pos));
+    // std::string text = std::to_string(socd_cleaner(pos));
     std::string text = buttons.to_string();
 
-    Compass_obj.Update(controller_state, GetFrameTime());
-    History_obj.Update(controller_state);
+    compass_obj.update(controller_state, GetFrameTime());
+    history_obj.update(controller_state);
     ClearBackground(GRAY);
-    Compass_obj.Draw();
-    History_obj.Draw();
+    compass_obj.draw();
+    history_obj.draw();
     DrawText(text.c_str(), (window_width - 50) / 2, 10, 50, BLUE);
     // draw a standard xy croaa with cardinal directions with offset from
     // center of 1u draw a crozz for the conjoined directions with offset from
