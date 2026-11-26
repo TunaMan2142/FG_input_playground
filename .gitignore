@@ -38,6 +38,9 @@
 *.exe
 *.out
 *.app
+raylib.h
+raymath.h
+lib
 
 # Build directories
 build/
