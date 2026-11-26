@@ -93,7 +93,7 @@ int check_available_controllers() {
   for (int i = 0; i <= 16; ++i) {
     const char *name = GetGamepadName(i);
     if (name != nullptr) {
-      if (IsGamepadAvailable(i) &&
+      if (IsGamepadAvailable(i) && 
           std::string_view(name) == "Microsoft X-Box 360 pad") {
         return i;
       }
@@ -341,7 +341,8 @@ pos[dir::RIGHT]	= IsKeyPressed(KEY_RIGHT);
 */
 
     BeginDrawing();
-    int gamepad = check_available_controllers();
+    //int gamepad = check_available_controllers();
+    int gamepad = 0;
     //	gamepad implementation
     pos[dir::UP] = IsGamepadButtonDown(gamepad, GAMEPAD_BUTTON_LEFT_FACE_UP);
     pos[dir::DOWN] =
