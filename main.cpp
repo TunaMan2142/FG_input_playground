@@ -377,19 +377,19 @@ struct InputHistory {
       } else {
         DrawRectangleRounded(entry_bg, 0.5F, 36, Fade(DARKGRAY, 0.5F));
       }
-      int tex_index = records[i].state.active_direction - 1;
-        // DrawText(text, x, y, size, color);
-        // draw input state
-        //DrawText(std::to_string(records[i].state.active_direction).c_str(), // replace state.active_direction with something like direction_textures[records[i].state.active_direction]
-         //        (origin_point.x + entry_bg.width) / 5,
-          //       (origin_point.y + (row_height / 3) + (row_height * i)), 50,
-           //      BLUE);
-      DrawTextureEx(direction_textures[tex_index], {(origin_point.x + entry_bg.width) / 5, (origin_point.y + (row_height / 3) + (row_height * i))}, 0.0F, 0.5F, WHITE);
+      int dir_tex_index = records[i].state.active_direction - 1;
+      // for drawing actions need to put all 4 buttons on display always and only modify the active ones each frame so flow is like:
+      // initialize all 4, iterate over all action_textures check if state.bitset[i] == 1 ? render color : render faded+dark
+      // then draw all 4 to the screen with D slightly offset downwards, this will take a bunch of space so it's best we expand the scroller width 
+      // draw direction
+      DrawTextureEx(direction_textures[dir_tex_index], {(origin_point.x + entry_bg.width) / 5, (origin_point.y + (row_height / 3) + (row_height * i))}, 0.0F, 0.5F, WHITE);
+      // draw action
+      DrawTextureEX()
       //DrawText(std::to_string(records[i].state.active_direction).c_str(),
       //         (origin_point.x + entry_bg.width) / 5,
       //         (origin_point.y + (row_height / 3) + (row_height * i)), 50,
       //         BLUE);
-        // draw frame counter
+      // draw frame counter
       DrawText(std::to_string(records[i].frame_count).c_str(),
                (origin_point.x + (3 * (entry_bg.width / 5))),
                (origin_point.y + (row_height / 3) + (row_height * i)), 50,
