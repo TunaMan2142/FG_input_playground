@@ -19,12 +19,11 @@ enum button { D = 0, A = 1, B = 2, C = 3 };
 }
 // structs
 struct Edge {
-
   int origin;
   int destination;
 };
 struct InputState {
-  int active_direction;
+  int active_direction; // this can be from 1 - 9
   std::bitset<4> action_buttons;
   // last state vs current state comparison thing
   // comparison operator overloading to check if 2 objects of this type are
@@ -116,6 +115,8 @@ int check_available_controllers() {
     if (name != nullptr) {
       if (IsGamepadAvailable(i) && 
           std::string_view(name) == "Microsoft X-Box 360 pad") {
+        // have to check if this or the previous name is right for windows
+        // this is probably getting scrapped later anyway
         return i;
       }
     }
@@ -307,7 +308,29 @@ struct InputHistory {
   Vector2 origin_point = {20.0F, 20.0F};
   float row_height = 70.0F;
   float row_width = 240.0F;
+  std::array<Texture2D, 9> direction_textures;
 
+  // this is experimental it will look better later on
+  void load_textures() {
+    for (int i = 0; i < 9; ++i){
+      std::string filename = "dir_" + std::to_string(i + 1) + "_white.png";
+      Image img = LoadImage(filename.c_str());
+      if (IsImageValid(img)) {
+        direction_textures[i] = LoadTextureFromImage(img);
+        UnloadImage(img);
+      }
+      else{
+        std::cerr << "failed to load texture: " << filename << '\n';
+        direction_textures[i] = LoadTextureFromImage(GenImageColor(32, 32, BLANK));
+      }
+    }
+  }
+  void unload_textures(){
+    for (auto& tex : direction_textures){
+      UnloadTexture(tex);
+    }
+  }
+  
   // if current_state != records.front().state;
   void update(const InputState &current_state) {
     if (records.empty()) {
@@ -334,8 +357,6 @@ struct InputHistory {
     //  void DrawRectangleRounded(Rectangle rec, float roundness, int segments,
     //  Color color);
     // DrawRectangleRounded(history_background, 0.5f, 36, Fade(DARKGRAY, 0.4f));
-    // iterate over every element of the records deque and draw a history record
-    // on a slightly darkened background
     for (int i = 0; i < records.size(); ++i) {
       if (records.empty()) {
         return;
@@ -349,49 +370,59 @@ struct InputHistory {
       // the final part will most likely pull 13 textures and display them in
       // dir[1-9] + btn[A-D] format the draw text function will be reduced to
       // just display the frame counter the input was not changed in
+      // iterate over every element of the records deque and draw a history record
+      // on a slightly darkened background
       if (i % 2 == 0) {
         DrawRectangleRounded(entry_bg, 0.5F, 36, Fade(DARKGRAY, 0.2F));
-        // DrawText(text, x, y, size, color);
-        // draw input state
-        DrawText(std::to_string(records[i].state.active_direction).c_str(),
-                 (origin_point.x + entry_bg.width) / 5,
-                 (origin_point.y + (row_height / 3) + (row_height * i)), 50,
-                 BLUE);
-        // draw frame counter
-        DrawText(std::to_string(records[i].frame_count).c_str(),
-                 (origin_point.x + (3 * (entry_bg.width / 5))),
-                 (origin_point.y + (row_height / 3) + (row_height * i)), 50,
-                 BLACK);
       } else {
         DrawRectangleRounded(entry_bg, 0.5F, 36, Fade(DARKGRAY, 0.5F));
+      }
+      int tex_index = records[i].state.active_direction - 1;
+        // DrawText(text, x, y, size, color);
         // draw input state
-        DrawText(std::to_string(records[i].state.active_direction).c_str(),
-                 (origin_point.x + entry_bg.width) / 5,
-                 (origin_point.y + (row_height / 3) + (row_height * i)), 50,
-                 BLUE);
+        //DrawText(std::to_string(records[i].state.active_direction).c_str(), // replace state.active_direction with something like direction_textures[records[i].state.active_direction]
+         //        (origin_point.x + entry_bg.width) / 5,
+          //       (origin_point.y + (row_height / 3) + (row_height * i)), 50,
+           //      BLUE);
+      DrawTextureEx(direction_textures[tex_index], {(origin_point.x + entry_bg.width) / 5, (origin_point.y + (row_height / 3) + (row_height * i))}, 0.0F, 0.5F, WHITE);
+      //DrawText(std::to_string(records[i].state.active_direction).c_str(),
+      //         (origin_point.x + entry_bg.width) / 5,
+      //         (origin_point.y + (row_height / 3) + (row_height * i)), 50,
+      //         BLUE);
         // draw frame counter
-        DrawText(std::to_string(records[i].frame_count).c_str(),
-                 (origin_point.x + (3 * (entry_bg.width / 5))),
-                 (origin_point.y + (row_height / 3) + (row_height * i)), 50,
-                 BLACK);
+      DrawText(std::to_string(records[i].frame_count).c_str(),
+               (origin_point.x + (3 * (entry_bg.width / 5))),
+               (origin_point.y + (row_height / 3) + (row_height * i)), 50,
+               BLACK);
       };
     };
   };
-};
 // entry point
 int main() {
 
   //		window parameters
   //-----------------------------------//
   InitWindow(window_width, window_height, "FG Input Reader");
+  // EVERY ACTION THAT REQUIRES LOADING GOES BELOW THIS 
   SetTargetFPS(60);
   Compass compass_obj = Compass();
   InputHistory history_obj = InputHistory();
   compass_obj.init_nodes(screen_center, compass_obj.radius);
+
+  history_obj.load_textures();
+  //Load Textures for input history directions and action button states (active | inactive{darken + opacity 0.75}) //
+  //should I just have 9 images instead of rotating them on load?
+ 
+
+
+
+
+
+
   //-----------------------------------//
   //TODO:
   //1. load textures for all 9 directions from the compass
-  //2. load textures for all 4 action buttons
+  //2. load textures for all 4 action buttons DONE needs initialization and loading
   //3. replace number notation for history display with direction icon
   //4. replace top action indicator with a history entry with colored icons for active and grayed-out for inactive
   //5. figure out how to make the window capture properly in obs
@@ -415,6 +446,7 @@ pos[dir::RIGHT]	= IsKeyPressed(KEY_RIGHT);
     BeginDrawing();
     //int gamepad = check_available_controllers();
     int gamepad = 0;
+    // only works on windows due to linux gamepad directory being filled with weird crap
     //	gamepad implementation
     pos[dir::UP] = IsGamepadButtonDown(gamepad, GAMEPAD_BUTTON_LEFT_FACE_UP);
     pos[dir::DOWN] =
@@ -456,6 +488,7 @@ pos[dir::RIGHT]	= IsKeyPressed(KEY_RIGHT);
 
     EndDrawing();
   }
+  history_obj.unload_textures();
   CloseWindow();
   return 0;
 }

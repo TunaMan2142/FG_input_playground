@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 100">
+  <!-- 
+    Each arrow is grouped. 
+    The 'stroke' path is the intermediate outline. 
+    The 'fill' path is the solid inner shape.
+  -->
+
+  <!-- 1. RIGHT -->
+  <g id="arrow-right" transform="translate(10, 10)">
+    <!-- Intermediate Outline -->
+    <path d="M 10 30 L 50 30 L 50 15 L 80 40 L 50 65 L 50 50 L 10 50 Z" 
+          fill="none" stroke="black" stroke-width="6" stroke-linejoin="round" paint-order="stroke" />
+    <!-- Solid Core -->
+    <path d="M 18 34 L 54 34 L 54 24 L 72 40 L 54 56 L 54 46 L 18 46 Z" fill="black" />
+  </g>
+
+  <!-- 2. DOWN-RIGHT (45 deg) -->
+  <g id="arrow-down-right" transform="translate(105, 10)">
+    <path d="M 15 15 L 45 45 L 55 35 L 65 65 L 35 55 L 45 45 Z" 
+          fill="none" stroke="black" stroke-width="6" stroke-linejoin="round" paint-order="stroke" />
+    <path d="M 23 23 L 47 47 L 53 41 L 57 57 L 41 53 L 47 47 Z" fill="black" />
+  </g>
+
+  <!-- 3. DOWN -->
+  <g id="arrow-down" transform="translate(200, 10)">
+    <path d="M 30 10 L 50 10 L 50 50 L 65 50 L 40 80 L 15 50 L 30 50 Z" 
+          fill="none" stroke="black" stroke-width="6" stroke-linejoin="round" paint-order="stroke" />
+    <path d="M 34 18 L 46 18 L 46 54 L 56 54 L 40 72 L 24 54 L 34 54 Z" fill="black" />
+  </g>
+
+  <!-- 4. DOWN-LEFT (45 deg) -->
+  <g id="arrow-down-left" transform="translate(295, 10)">
+    <path d="M 65 15 L 35 45 L 25 35 L 15 65 L 45 55 L 35 45 Z" 
+          fill="none" stroke="black" stroke-width="6" stroke-linejoin="round" paint-order="stroke" />
+    <path d="M 57 23 L 33 47 L 27 41 L 23 57 L 39 53 L 33 47 Z" fill="black" />
+  </g>
+
+  <!-- 5. LEFT -->
+  <g id="arrow-left" transform="translate(390, 10)">
+    <path d="M 70 30 L 30 30 L 30 15 L 0 40 L 30 65 L 30 50 L 70 50 Z" 
+          fill="none" stroke="black" stroke-width="6" stroke-linejoin="round" paint-order="stroke" />
+    <path d="M 62 34 L 26 34 L 26 24 L 8 40 L 26 56 L 26 46 L 62 46 Z" fill="black" />
+  </g>
+
+  <!-- 6. UP-LEFT (45 deg) -->
+  <g id="arrow-up-left" transform="translate(485, 10)">
+    <path d="M 65 65 L 35 35 L 25 45 L 15 15 L 45 25 L 35 35 Z" 
+          fill="none" stroke="black" stroke-width="6" stroke-linejoin="round" paint-order="stroke" />
+    <path d="M 57 57 L 33 33 L 27 39 L 23 23 L 39 27 L 33 33 Z" fill="black" />
+  </g>
+
+  <!-- 7. UP -->
+  <g id="arrow-up" transform="translate(580, 10)">
+    <path d="M 30 70 L 50 70 L 50 30 L 65 30 L 40 0 L 15 30 L 30 30 Z" 
+          fill="none" stroke="black" stroke-width="6" stroke-linejoin="round" paint-order="stroke" />
+    <path d="M 34 62 L 46 62 L 46 26 L 56 26 L 40 8 L 24 26 L 34 26 Z" fill="black" />
+  </g>
+
+  <!-- 8. UP-RIGHT (45 deg) -->
+  <g id="arrow-up-right" transform="translate(675, 10)">
+    <path d="M 15 65 L 45 35 L 55 45 L 65 15 L 35 25 L 45 35 Z" 
+          fill="none" stroke="black" stroke-width="6" stroke-linejoin="round" paint-order="stroke" />
+    <path d="M 23 57 L 47 33 L 53 39 L 57 23 L 41 27 L 47 33 Z" fill="black" />
+  </g>
+
+  <!-- 9. NEUTRAL STAR -->
+  <g id="neutral-star" transform="translate(10, 80) scale(0.6)">
+    <path d="M 20 5 L 25.5 15 L 37 16.5 L 29 24.5 L 31 36 L 20 30.5 L 9 36 L 11 24.5 L 3 16.5 L 14.5 15 Z" 
+          fill="none" stroke="black" stroke-width="6" stroke-linejoin="round" paint-order="stroke" />
+    <path d="M 20 12 L 23.5 19 L 31 20 L 25.5 25.5 L 26.8 33 L 20 29.5 L 13.2 33 L 14.5 25.5 L 9 20 L 16.5 19 Z" fill="black" />
+  </g>
+
+</svg>
