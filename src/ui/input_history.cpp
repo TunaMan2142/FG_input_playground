@@ -14,21 +14,24 @@ void InputHistory::load_textures() {
             direction_textures[i] = LoadTextureFromImage(GenImageColor(32, 32, BLANK));
         }
     }
-	for (int i = 0; i < 4; ++i){
-		std::string filename = std::string(ASSETS_PATH) + "melty_" + button_names[i] + "_button.png";
-		Image img = LoadImage(filename.c_str());
-		if (IsImageValid(img)){
-			action_textures[i] = LoadTextureFromImage(img);
-			// need one more array for the inactive state textures since both will be drawn all the time
-			UnloadImage(img);
+    for (int i = 0; i < 4; ++i) {
+        std::string filename = std::string(ASSETS_PATH) + "melty_" + button_names[i] + "_button.png";
+        Image img = LoadImage(filename.c_str());
+        if (IsImageValid(img)) {
+            action_textures[i] = LoadTextureFromImage(img);
+            // need one more array for the inactive state textures since both will be drawn all the time
+            UnloadImage(img);
         } else {
             std::cerr << "failed to load texture: " << filename << '\n';
             action_textures[i] = LoadTextureFromImage(GenImageColor(32, 32, BLANK));
         }
-	}
+    }
 };
 void InputHistory::unload_textures() {
     for (auto& tex : direction_textures) {
+        UnloadTexture(tex);
+    }
+    for (auto& tex : action_textures) {
         UnloadTexture(tex);
     }
 }
@@ -64,32 +67,36 @@ void InputHistory::draw() {
             row_width,
             row_height,
         };
-        // the final part will most likely pull 13 textures and display them in
-        // dir[1-9] + btn[A-D] format the draw text function will be reduced to
-        // just display the frame counter the input was not changed in
-        // iterate over every element of the records deque and draw a history record
-        // on a slightly darkened background
         if (i % 2 == 0) {
             DrawRectangleRounded(entry_bg, 0.5F, 36, Fade(DARKGRAY, 0.2F));
         } else {
             DrawRectangleRounded(entry_bg, 0.5F, 36, Fade(DARKGRAY, 0.5F));
         }
         int dir_tex_index = records[i].state.active_direction - 1;
-        // for drawing actions need to put all 4 buttons on display always and only modify the active ones each frame so
-        // flow is like: initialize all 4, iterate over all action_textures check if state.bitset[i] == 1 ? render color
-        // : render faded+dark then draw all 4 to the screen with D slightly offset downwards, this will take a bunch of
-        // space so it's best we expand the scroller width draw direction
         DrawTextureEx(direction_textures[dir_tex_index],
                       {(origin_point.x + entry_bg.width) / 5, (origin_point.y + (row_height / 3) + (row_height * i))},
                       0.0F, 0.5F, WHITE);
         // draw action
-        // DrawTextureEX()
+		float base_x = origin_point.x + 100.0F; // adjusted for the size of the direction texture
+		float base_y = (origin_point.y + (row_height / 5) + (row_height * i));
+		float button_size = 28.0F;
+		float padding = 5.0F;
+
+        for (int t = 0; t < 4; ++t) {
+            bool is_active = records[i].state.action_buttons[t];
+            Color tint = is_active ? WHITE : inactive_tint;
+			float draw_x = base_x + (button_x_offsets[t] * (button_size + padding));
+			float draw_y = base_y + (button_y_offsets[t] * (button_size + padding));
+            //{(origin_point.x + entry_bg.width) / 5, (origin_point.y + (row_height / 3) + (row_height * i))}
+            DrawTextureEx(action_textures[t], {draw_x, draw_y}, 0.0F, 0.10F, tint);
+        }
+
         // DrawText(std::to_string(records[i].state.active_direction).c_str(),
         //         (origin_point.x + entry_bg.width) / 5,
         //         (origin_point.y + (row_height / 3) + (row_height * i)), 50,
         //         BLUE);
         // draw frame counter
-        DrawText(std::to_string(records[i].frame_count).c_str(), (origin_point.x + (3 * (entry_bg.width / 5))),
+        DrawText(std::to_string(records[i].frame_count).c_str(), (origin_point.x + (115.0F + 4*(button_size+padding))),
                  (origin_point.y + (row_height / 3) + (row_height * i)), 50, BLACK);
     };
 };

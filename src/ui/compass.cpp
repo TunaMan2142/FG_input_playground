@@ -1,4 +1,7 @@
 #include "ui/compass.hpp"
+#include "raylib.h"
+#include "raymath.h"
+#include <algorithm>
 
 void Compass::init_nodes(Vector2 center, float radius) {
     for (int i = 0; i < 9; ++i) {
@@ -74,7 +77,7 @@ void Compass::draw() {
     for (const auto& edge : static_edges) {
         Vector2 p1 = get_node(edge.origin).position;
         Vector2 p2 = get_node(edge.destination).position;
-        DrawLineEx(p1, p2, 2.5F, Fade(DARKGRAY, 0.4F));
+        DrawLineEx(p1, p2, 5.0F, Fade(DARKGRAY, 0.4F));
     }
     for (const auto& transition : transitions) {
         Vector2 start = get_node(transition.source).position;
@@ -82,7 +85,7 @@ void Compass::draw() {
         draw_comet(start, end, transition.life, transition.trail_color);
     };
     for (const auto& node : nodes) {
-        DrawCircleV(node.position, 14, DARKGRAY);
+        DrawCircleV(node.position, 20.0F, DARKGRAY);
     };
     // draw the triangle thingy
     for (const auto& transition : transitions) {
@@ -92,7 +95,7 @@ void Compass::draw() {
     };
     for (const auto& node : nodes) {
         if (node.light_intensity > 0.0F) {
-            DrawCircleV(node.position, 14.0F + (4.0F * node.light_intensity), Fade(BLUE, node.light_intensity));
+            DrawCircleV(node.position, 20.0F + (4.0F * node.light_intensity), Fade(BLUE, node.light_intensity));
         };
     };
 };
