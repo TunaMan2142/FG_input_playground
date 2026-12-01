@@ -1,0 +1,134 @@
+#include "ui/compass.hpp"
+
+void Compass::init_nodes(Vector2 center, float radius) {
+    for (int i = 0; i < 9; ++i) {
+      nodes[i].node_id = i + 1;
+      nodes[i].light_intensity = 0.0F;
+      // position calculation
+      nodes[i].position.x = center.x + (node_offsets[i].x * radius);
+      nodes[i].position.y = center.y + (node_offsets[i].y * radius);
+    };
+}
+void Compass::draw_comet(Vector2 start, Vector2 end, float life, Color color) {
+    constexpr int slices =
+        20; // how many segments should the comet trail have, more = smoother
+    for (int s = 0; s < slices; ++s) {
+      float t0 = static_cast<float>(s) / slices;
+      float t1 = static_cast<float>(s + 1) / slices;
+      // calculate the start and end of a slice
+      Vector2 point_s = {
+          start.x + (t0 * (end.x - start.x)),
+          start.y + (t0 * (end.y - start.y)),
+      };
+      Vector2 point_e = {
+          start.x + (t1 * (end.x - start.x)),
+          start.y + (t1 * (end.y - start.y)),
+      };
+      // calculate visuals for the comet
+      float thickness = (1.0F + (4.5F * t1));
+      float alpha = life * (0.15F + (0.85F * t1));
+      // draw comet
+      DrawLineEx(point_s, point_e, thickness, Fade(color, alpha));
+    };
+};
+void Compass::draw_direction_indicator(Vector2 start, Vector2 end, float life,
+                            Color color) {
+    Vector2 direction_vector = Vector2Subtract(end, start);
+    float length =
+        sqrt(pow(direction_vector.x, 2) + pow(direction_vector.y, 2));
+    if (length < 0.001F) {
+      return;
+    }
+    Vector2 normalized = {
+        (direction_vector.x / length),
+        (direction_vector.y / length),
+    };
+    Vector2 perpendicular = {-normalized.y, normalized.x};
+    // parameters change this later when doing responsive layout and on the fly
+    // adjustments
+    constexpr float target_node_radius = 14.0F;
+    constexpr float arrow_length = 20.0F;
+    constexpr float arrow_half_width = 10.0F;
+    // triangle drawing stuff
+    // tip of the triangle
+    Vector2 v_tip = {
+        end.x - (normalized.x * target_node_radius),
+        end.y - (normalized.y * target_node_radius),
+    };
+    // center point of the triangle base
+    Vector2 base_center = {
+        v_tip.x - (normalized.x * arrow_length),
+        v_tip.y - (normalized.y * arrow_length),
+    };
+    // left tip of the base
+    Vector2 v_left = {
+        base_center.x + (perpendicular.x * arrow_half_width),
+        base_center.y + (perpendicular.y * arrow_half_width),
+    };
+    // right tip of the base
+    Vector2 v_right = {
+        base_center.x - (perpendicular.x * arrow_half_width),
+        base_center.y - (perpendicular.y * arrow_half_width),
+    };
+    float alpha = std::clamp(life, 0.0F, 1.0F);
+    DrawTriangle(v_tip, v_right, v_left, Fade(color, alpha));
+};
+void Compass::draw() {
+    for (const auto &edge : static_edges) {
+      Vector2 p1 = get_node(edge.origin).position;
+      Vector2 p2 = get_node(edge.destination).position;
+      DrawLineEx(p1, p2, 2.5F, Fade(DARKGRAY, 0.4F));
+    }
+    for (const auto &transition : transitions) {
+      Vector2 start = get_node(transition.source).position;
+      Vector2 end = get_node(transition.destination).position;
+      draw_comet(start, end, transition.life, transition.trail_color);
+    };
+    for (const auto &node : nodes) {
+      DrawCircleV(node.position, 14, DARKGRAY);
+    };
+    // draw the triangle thingy
+    for (const auto &transition : transitions) {
+      Vector2 start = get_node(transition.source).position;
+      Vector2 end = get_node(transition.destination).position;
+      draw_direction_indicator(start, end, transition.life,
+                               transition.trail_color);
+    };
+    for (const auto &node : nodes) {
+      if (node.light_intensity > 0.0F) {
+        DrawCircleV(node.position, 14.0F + (4.0F * node.light_intensity),
+                    Fade(BLUE, node.light_intensity));
+      };
+    };
+};
+void Compass::update(InputState state,
+          float delta_time) { // delta time via GetFrameTime();
+    if (state.active_direction != current_direction) {
+      previous_direction = current_direction;
+      current_direction = state.active_direction;
+      // add new direction change to transitions vector
+      DirectionChange transition =
+          DirectionChange(previous_direction, state.active_direction);
+      transitions.push_back(transition);
+    };
+    // iterate over direction changes in transitions vector and decrease light
+    // intensity
+    for (auto &node : nodes) {
+      if (node.node_id == state.active_direction) {
+        node.light_intensity = 1.0F;
+      } else {
+        node.light_intensity =
+            std::max(0.0F, node.light_intensity - (decay_rate * delta_time));
+      }
+    };
+    // lifetime or delete upon depletion
+    for (int i = 0; i < transitions.size();) {
+      transitions[i].life -= (transitions[i].decay_rate * delta_time);
+      if (transitions[i].life <= 0.0F) {
+        transitions[i] = transitions.back();
+        transitions.pop_back();
+      } else {
+        ++i;
+      };
+    };
+};
