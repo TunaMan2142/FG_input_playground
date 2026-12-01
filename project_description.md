@@ -11,3 +11,6 @@ input history scroller with a frame time display to mimic the one already presen
 
 # what I want to do from here #
 make the compass respond to action buttons by rendering a circle with a button texture fading instead of solid color on press transforming into the solid circle to prevent disappearing input display. resizeable and draggable interface elements, the interface normally does not respond to mouse input so rearranging the components should not be an issue, and will help with usability as a stream overlay, ability to make components invisible in case someone wants a more minimal version, remembering the layout and config input by the user, ability to make a configuration that suits any game they might be playing using a config file loaded on startup, included in that the ability to change colors of UI components
+
+## notes from this project ##
+1. I need to learn how to properly use and configure CMake and what the rendering pipeline looks like for linux x11 and wayland
