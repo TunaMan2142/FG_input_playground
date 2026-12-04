@@ -49,6 +49,7 @@ int main() {
     InputHistory history_obj = InputHistory();
     compass_obj.init_nodes(screen_center, compass_obj.radius);
     history_obj.load_textures();
+    compass_obj.load_textures();
     // Load Textures for input history directions and action button states (active
     //-----------------------------------//
     // TODO:

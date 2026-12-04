@@ -181,7 +181,7 @@ void Compass::update(InputState state,
                 i,
                 spawn_pos,
                 1.0F,
-                5.0F,
+                2.0F,
             }); // add icon with id, position in activation moment, fade time, life
         }
     }
