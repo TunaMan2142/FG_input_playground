@@ -46,6 +46,7 @@ lib
 build/
 Build/
 build-*/
+cmake-build-*/
 
 # CMake generated files
 CMakeFiles/
@@ -66,6 +67,9 @@ vcpkg_installed/
 
 # debug information files
 *.dwo
+
+.vscode/
+.idea/
 
 # test output & cache
 Testing/
