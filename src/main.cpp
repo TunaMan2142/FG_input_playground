@@ -94,20 +94,19 @@ int main() {
         buttons[btn::B] = IsGamepadButtonDown(gamepad, GAMEPAD_BUTTON_RIGHT_FACE_UP);
         buttons[btn::C] = IsGamepadButtonDown(gamepad, GAMEPAD_BUTTON_LEFT_TRIGGER_1);
         InputState controller_state = InputState(active_dir, buttons);
-        std::string text = buttons.to_string();
 
         compass_obj.update(controller_state, GetFrameTime());
         history_obj.update(controller_state);
         ClearBackground(GRAY);
         compass_obj.draw();
         history_obj.draw();
-        DrawText(text.c_str(), (window_width - 50) / 2, 10, 50, BLUE);
         // draw a standard xy cross with cardinal directions with offset from
         // center of 1u draw a cross for the conjoined directions with offset from
         // center 0.9u fo tthe GGST curved compass effect
         EndDrawing();
     }
     history_obj.unload_textures();
+	compass_obj.unload_textures();
     CloseWindow();
     return 0;
 }

@@ -1,5 +1,7 @@
 #include "ui/input_history.hpp"
 #include "constants.hpp"
+#include "raylib.h"
+#include <string>
 #include <iostream>
 
 void InputHistory::load_textures() {
@@ -19,7 +21,6 @@ void InputHistory::load_textures() {
         Image img = LoadImage(filename.c_str());
         if (IsImageValid(img)) {
             action_textures[i] = LoadTextureFromImage(img);
-            // need one more array for the inactive state textures since both will be drawn all the time
             UnloadImage(img);
         } else {
             std::cerr << "failed to load texture: " << filename << '\n';
