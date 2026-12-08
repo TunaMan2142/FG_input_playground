@@ -18,8 +18,8 @@ const Color inactive_tint = {100, 100, 100, 180};
 const float button_x_offsets[4] = {0.0F, 1.0F, 2.0F, 3.0F};
 const float button_y_offsets[4] = {0.7F, 0.0F, 0.0F, 0.0F};
 
-constexpr int window_height = 1080;
-constexpr int window_width = 1920;
+constexpr int window_height = 720;
+constexpr int window_width = 1280;
 constexpr float decay_rate = 5.0F;
 inline constexpr std::array<Edge, 16> static_edges = {
     {
