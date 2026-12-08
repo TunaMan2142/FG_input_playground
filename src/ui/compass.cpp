@@ -3,33 +3,18 @@
 #include "input/input_state.hpp"
 #include "raylib.h"
 #include "raymath.h"
+#include "rlgl.h"
 #include <algorithm>
 #include <cmath>
 #include <iostream>
 #include <string>
 
-void Compass::update_layout(Vector2 center, float new_radius) {
-    radius = new_radius;
-    for (int i = 0; i < 9; ++i) {
-        nodes[i].node_id = i + 1;
-        nodes[i].light_intensity = 0.0F;
-        // position calculation
-        nodes[i].position.x = center.x + (node_offsets[i].x * radius);
-        nodes[i].position.y = center.y + (node_offsets[i].y * radius);
-    };
-}
-void Compass::draw_action_icons() {
-    // Layout offsets so if multiple buttons are pressed at once, they fan out
-    const float button_size = 24.0F;
-    const float padding = 5.0F;
-    const float scale = 0.25F;
-
+void Compass::draw_action_icons(const Vector2 node_positions[9]) {
     for (const auto& icon : active_icons) {
         // Calculate position based on where it spawned
-        float draw_x = icon.position.x;
-        float draw_y = icon.position.y;
+        Vector2 draw_pos = node_positions[icon.node_id - 1];
 
-        DrawTextureEx(action_textures[icon.button_id], {draw_x, draw_y}, 0.0F, scale,
+        DrawTextureEx(action_textures[icon.button_id], draw_pos, 0.0F, 0.15F,
                       Fade(WHITE, std::clamp(icon.life, 0.0F, 1.0F)));
     }
 }
@@ -114,36 +99,57 @@ void Compass::draw_direction_indicator(Vector2 start, Vector2 end, float life, C
     DrawTriangle(v_tip, v_right, v_left, Fade(color, alpha));
 };
 void Compass::draw(Rectangle bounds) {
+    // calculate center of drawing contaier
+    float center_x = bounds.x + (bounds.width / 2.0F);
+    float center_y = bounds.y + (bounds.height / 2.0F);
+    // scaling 
+    float scale = bounds.width / (base_radius * 2.0F);
+    // transformation matrix
+    rlPushMatrix();
+    // linear transformation
+    rlTranslatef(center_x, center_y, 0.0F);
+    // linear scale
+    rlScalef(scale, scale, 1.0F);
+    // everything below assumes origin at (0, 0)
+    // calculate local nodes positions
+    Vector2 node_positions[9] = {};
+    for (int i = 0; i < 9; ++i){
+        node_positions[i].x = node_offsets[i].x * base_radius;
+        node_positions[i].y = node_offsets[i].y * base_radius;
+    }
     // static gray edges between nodes
-    DrawRectangleLinesEx(bounds, 2.0F, RED);
     for (const auto& edge : static_edges) {
-        Vector2 p1 = get_node(edge.origin).position;
-        Vector2 p2 = get_node(edge.destination).position;
+        Vector2 p1 = node_positions[edge.origin - 1];
+        Vector2 p2 = node_positions[edge.destination - 1];
+        // apply scaling to drawn elements
         DrawLineEx(p1, p2, 5.0F, Fade(DARKGRAY, 0.4F));
     }
     // green transition comet on direction change
     for (const auto& transition : transitions) {
-        Vector2 start = get_node(transition.source).position;
-        Vector2 end = get_node(transition.destination).position;
+        Vector2 start = node_positions[transition.source - 1];
+        Vector2 end = node_positions[transition.destination - 1];
         draw_comet(start, end, transition.life, transition.trail_color);
-    };
+    }
     // static gray nodes
-    for (const auto& node : nodes) {
-        DrawCircleV(node.position, 20.0F, DARKGRAY);
-    };
+    for (int i = 0; i < 9; ++i) {
+        DrawCircleV(node_positions[i], 20.0F, DARKGRAY);
+    }
     // draw the triangle thingy
     for (const auto& transition : transitions) {
-        Vector2 start = get_node(transition.source).position;
-        Vector2 end = get_node(transition.destination).position;
+        Vector2 start = node_positions[transition.source - 1];
+        Vector2 end = node_positions[transition.destination - 1];
         draw_direction_indicator(start, end, transition.life, transition.trail_color);
-    };
-    // draw button texture or static circle over active node
-    for (const auto& node : nodes) {
-        if (node.light_intensity > 0.0F) {
-            DrawCircleV(node.position, 20.0F + (4.0F * node.light_intensity), Fade(BLUE, node.light_intensity));
-        };
-    };
-    draw_action_icons();
+    }
+    // light up active node
+    for (int i = 0; i < 9; ++i) {
+        if (nodes[i].light_intensity > 0.0F) {
+            DrawCircleV(node_positions[i], (20.0F + (4.0F * nodes[i].light_intensity)), Fade(BLUE, nodes[i].light_intensity));
+        }
+    }
+    draw_action_icons(node_positions);
+    rlPopMatrix();
+    // for debug
+    //DrawRectangleLinesEx(bounds, 2.0F, RED);
 };
 void Compass::update(InputState state,
                      float delta_time) { // delta time via GetFrameTime();
@@ -178,10 +184,9 @@ void Compass::update(InputState state,
     // button icon spawning logic
     for (int i = 0; i < 4; ++i) {
         if (state.action_buttons[i] && !prev_state[i]) {
-            Vector2 spawn_pos = get_node(state.active_direction).position;
             active_icons.push_back(ButtonIcon{
                 i,
-                spawn_pos,
+                state.active_direction,
                 1.0F,
                 2.0F,
             }); // add icon with id, position in activation moment, fade time, life

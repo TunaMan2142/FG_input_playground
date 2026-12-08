@@ -22,19 +22,22 @@ struct DirectionChange {
     };
 };
 struct Node {
-    int node_id;
-    Vector2 position;
-    float light_intensity;
+    int node_id = 0;
+    float light_intensity = 0.0F;
 };
 struct ButtonIcon {
 	int button_id;
-	Vector2 position;
+    int node_id;
 	float life;
 	float decay_rate;
 };
 struct Compass {
-    float radius = 200.0F;
-    std::array<Node, 9> nodes;
+    const float base_radius = 200.0F;
+    std::array<Node, 9> nodes = {{
+        {1, 0.0F}, {2, 0.0F}, {3, 0.0F},
+        {4, 0.0F}, {5, 0.0F}, {6, 0.0F},
+        {7, 0.0F}, {8, 0.0F}, {9, 0.0F},
+    }};
     int current_direction = 5;
     int previous_direction = 5;
     const float cf = 0.85; // adjusts the curvature of the compass shape
@@ -61,12 +64,12 @@ struct Compass {
     }
 	void load_textures();
 	void unload_textures();
-    void update_layout(Vector2 center, float radius);
+    //void update_layout(Vector2 center, float radius);
     // draws the transition comet on state change
     void draw_comet(Vector2 start, Vector2 end, float life, Color color);
     // draws the arrowhead of the transition comet
     void draw_direction_indicator(Vector2 start, Vector2 end, float life, Color color);
-	void draw_action_icons();
+	void draw_action_icons(const Vector2 node_positions[9]);
     void draw(Rectangle bounds);
     void update(InputState state, float delta_time);
 };
