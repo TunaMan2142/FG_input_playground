@@ -7,7 +7,6 @@
 #include <bitset>
 #include <cassert>
 #include <iostream>
-#include <string>
 #include <string_view>
 
 // rewrite this to make it work on different operating systems, look into linux
@@ -37,6 +36,7 @@ int check_available_controllers() {
 int main() {
     //		window parameters
     //-----------------------------------//
+	SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_WINDOW_ALWAYS_RUN);
     InitWindow(window_width, window_height, "FG Input Reader");
     if (!IsWindowReady()) {
         std::cerr << "Failed to initialize window, Check GPU Driver" << std::endl;
@@ -53,10 +53,6 @@ int main() {
     // Load Textures for input history directions and action button states (active
     //-----------------------------------//
     // TODO:
-    // 2. load textures for all 4 action buttons next up
-    // loading
-    // 4. replace top action indicator with a history entry with colored icons for
-    // active and grayed-out for inactive
     // 5. figure out how to make the window capture properly in obs
     // 6. make the window elements dynamically resizeable and draggable
     // 7. enable the user to select a controller from an inventory drop down list

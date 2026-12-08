@@ -1,5 +1,6 @@
 #include "socd.hpp"
 #include "constants.hpp"
+#include <bitset>
 
 int socd_cleaner(std::bitset<4> pos) {
     // pass by value to modify whatever the bits are directly
