@@ -3,6 +3,7 @@
 #include "input/socd.hpp"
 #include "raylib.h"
 #include "ui/compass.hpp"
+#include "ui/display_container.hpp"
 #include "ui/input_history.hpp"
 #include <bitset>
 #include <cassert>
@@ -48,11 +49,12 @@ int main() {
     // EVERY ACTION THAT REQUIRES LOADING ANYTHING THAT IS DISPLAYED GOES BELOW
     // THIS
     SetTargetFPS(60);
+    DisplayContainer compass_container = DisplayContainer(screen_center, 200.0F, 200.0F, true);
     Compass compass_obj = Compass();
     InputHistory history_obj = InputHistory();
-    compass_obj.init_nodes(screen_center, compass_obj.radius);
     history_obj.load_textures();
     compass_obj.load_textures();
+    compass_obj.update_layout(compass_container.center, compass_container.width * 0.75);
     // Load Textures for input history directions and action button states (active
     //-----------------------------------//
     // TODO:
@@ -68,8 +70,6 @@ int main() {
 
     while (!WindowShouldClose()) {
         static int gamepad = -1;
-
-        BeginDrawing();
         if (gamepad == -1 || !IsGamepadAvailable(gamepad)){
             gamepad = check_available_controllers();
         }
@@ -97,12 +97,17 @@ int main() {
         compass_obj.update(controller_state, GetFrameTime());
         history_obj.update(controller_state);
         }
-        ClearBackground(BLANK);
-        compass_obj.draw();
+        BeginDrawing();
+        ClearBackground(GRAY);
+        compass_obj.draw(compass_container.bounds);
         history_obj.draw();
-        // draw a standard xy cross with cardinal directions with offset from
-        // center of 1u draw a cross for the conjoined directions with offset from
-        // center 0.9u fo tthe GGST curved compass effect
+        // define a DisplayContaier (rectangle) for each of the UI elements with origin height width and bool visible = true | false
+        // draw the objects onto a texture
+        // load each texture into it's respecive container and draw containers each frame
+        // each container has a handle in the bottom right corner and a border that appears on hover
+        // compass has locked x:y aspect ratio
+        // modify the drawing methods to either return a texture2D object that I can render inside the container or have them unaware of context and just scale the 
+        // texture to container size
         EndDrawing();
     }
     history_obj.unload_textures();

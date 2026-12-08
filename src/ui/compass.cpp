@@ -8,7 +8,8 @@
 #include <iostream>
 #include <string>
 
-void Compass::init_nodes(Vector2 center, float radius) {
+void Compass::update_layout(Vector2 center, float new_radius) {
+    radius = new_radius;
     for (int i = 0; i < 9; ++i) {
         nodes[i].node_id = i + 1;
         nodes[i].light_intensity = 0.0F;
@@ -112,8 +113,9 @@ void Compass::draw_direction_indicator(Vector2 start, Vector2 end, float life, C
     float alpha = std::clamp(life, 0.0F, 1.0F);
     DrawTriangle(v_tip, v_right, v_left, Fade(color, alpha));
 };
-void Compass::draw() {
+void Compass::draw(Rectangle bounds) {
     // static gray edges between nodes
+    DrawRectangleLinesEx(bounds, 2.0F, RED);
     for (const auto& edge : static_edges) {
         Vector2 p1 = get_node(edge.origin).position;
         Vector2 p2 = get_node(edge.destination).position;
