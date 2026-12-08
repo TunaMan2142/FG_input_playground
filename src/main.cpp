@@ -9,14 +9,9 @@
 #include <iostream>
 #include <string_view>
 
-// rewrite this to make it work on different operating systems, look into linux
-// users having to be members of the input group, see if there is a workaround
-// that omits that
-// generally id = 0 seems to work on windows, I guess this needs an OS flag and
-// a separate function for Linux and Windows based systems to account for
-// differences in device enumeration
 int check_available_controllers() {
     int gamepad = -1;
+#if defined(__linux__)
     for (int i = 0; i <= 16; ++i) {
         const char* name = GetGamepadName(i);
         if (name != nullptr) {
@@ -29,8 +24,14 @@ int check_available_controllers() {
             }
         }
     }
-    //  std::cout << "no controllers available\n";
-    return -1;
+#elif defined(_WIN32)
+    for (int i = 0; i <= 16; ++i){
+        if (IsGamepadAvailable(i)){
+            return i;
+        }
+    }
+#endif
+    return gamepad;
 };
 // entry point
 int main() {
@@ -66,13 +67,14 @@ int main() {
     //		main operation loop
 
     while (!WindowShouldClose()) {
+        static int gamepad = -1;
 
         BeginDrawing();
-        int gamepad = check_available_controllers();
-        // int gamepad = 0;
-        //  only works on windows due to linux gamepad directory being filled with
-        //  weird crap
-        //	gamepad implementation
+        if (gamepad == -1 || !IsGamepadAvailable(gamepad)){
+            gamepad = check_available_controllers();
+        }
+        if (gamepad != -1){
+            // gamepad mapping
         std::bitset<4> pos;
         pos[dir::UP] = IsGamepadButtonDown(gamepad, GAMEPAD_BUTTON_LEFT_FACE_UP);
         pos[dir::DOWN] = IsGamepadButtonDown(gamepad, GAMEPAD_BUTTON_LEFT_FACE_DOWN);
@@ -83,7 +85,6 @@ int main() {
         //    pos[dir::DOWN]	= IsKeyPressed(KEY_DOWN);
         //    pos[dir::LEFT]	= IsKeyPressed(KEY_LEFT);
         //    pos[dir::RIGHT]	= IsKeyPressed(KEY_RIGHT);
-
         int active_dir = socd_cleaner(pos);
         // this needs to be done with a function that loads the config set in config.json and loads a button
         // configuration + display settings
@@ -93,9 +94,9 @@ int main() {
         buttons[btn::B] = IsGamepadButtonDown(gamepad, GAMEPAD_BUTTON_RIGHT_FACE_UP);
         buttons[btn::C] = IsGamepadButtonDown(gamepad, GAMEPAD_BUTTON_LEFT_TRIGGER_1);
         InputState controller_state = InputState(active_dir, buttons);
-
         compass_obj.update(controller_state, GetFrameTime());
         history_obj.update(controller_state);
+        }
         ClearBackground(BLANK);
         compass_obj.draw();
         history_obj.draw();
