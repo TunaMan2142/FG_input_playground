@@ -36,7 +36,9 @@ int check_available_controllers() {
 int main() {
     //		window parameters
     //-----------------------------------//
-	SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_WINDOW_ALWAYS_RUN);
+    SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_WINDOW_ALWAYS_RUN);
+    // idk if X11 likes transparent windows or not but after trying the bg is pitch black so I guess I have to try on
+    // wayland? FLAG_WINDOW_TRANSPARENT, FLAG_WINDOW_UNDECORATED
     InitWindow(window_width, window_height, "FG Input Reader");
     if (!IsWindowReady()) {
         std::cerr << "Failed to initialize window, Check GPU Driver" << std::endl;
@@ -76,12 +78,12 @@ int main() {
         pos[dir::DOWN] = IsGamepadButtonDown(gamepad, GAMEPAD_BUTTON_LEFT_FACE_DOWN);
         pos[dir::LEFT] = IsGamepadButtonDown(gamepad, GAMEPAD_BUTTON_LEFT_FACE_LEFT);
         pos[dir::RIGHT] = IsGamepadButtonDown(gamepad, GAMEPAD_BUTTON_LEFT_FACE_RIGHT);
-        /* keyboard implementation for debugging
-            pos[dir::UP]	= IsKeyPressed(KEY_UP);
-            pos[dir::DOWN]	= IsKeyPressed(KEY_DOWN);
-            pos[dir::LEFT]	= IsKeyPressed(KEY_LEFT);
-            pos[dir::RIGHT]	= IsKeyPressed(KEY_RIGHT);
-    */
+        // keyboard implementation for debugging
+        //    pos[dir::UP]	= IsKeyPressed(KEY_UP);
+        //    pos[dir::DOWN]	= IsKeyPressed(KEY_DOWN);
+        //    pos[dir::LEFT]	= IsKeyPressed(KEY_LEFT);
+        //    pos[dir::RIGHT]	= IsKeyPressed(KEY_RIGHT);
+
         int active_dir = socd_cleaner(pos);
         // this needs to be done with a function that loads the config set in config.json and loads a button
         // configuration + display settings
@@ -94,7 +96,7 @@ int main() {
 
         compass_obj.update(controller_state, GetFrameTime());
         history_obj.update(controller_state);
-        ClearBackground(GRAY);
+        ClearBackground(BLANK);
         compass_obj.draw();
         history_obj.draw();
         // draw a standard xy cross with cardinal directions with offset from
@@ -103,7 +105,7 @@ int main() {
         EndDrawing();
     }
     history_obj.unload_textures();
-	compass_obj.unload_textures();
+    compass_obj.unload_textures();
     CloseWindow();
     return 0;
 }

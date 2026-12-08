@@ -1,6 +1,7 @@
 #include "socd.hpp"
 #include "constants.hpp"
 #include <bitset>
+// SOCD -> Neutral implementation only, other modes not supported for now
 
 int socd_cleaner(std::bitset<4> pos) {
     // pass by value to modify whatever the bits are directly
