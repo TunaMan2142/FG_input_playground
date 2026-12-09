@@ -49,6 +49,7 @@ int main() {
     // EVERY ACTION THAT REQUIRES LOADING ANYTHING THAT IS DISPLAYED GOES BELOW
     // THIS
     SetTargetFPS(60);
+    DisplayContainer history_container = DisplayContainer((Vector2){100, screen_center.y}, 400.0F, GetScreenHeight()-100.0F, true, false);
     DisplayContainer compass_container = DisplayContainer(screen_center, 400.0F, 400.0F, true, true);
     Compass compass_obj = Compass();
     InputHistory history_obj = InputHistory();
@@ -72,8 +73,9 @@ int main() {
         // collisions for UI manipulation have to lock this behind a keybind later to prevent unnecessary checks
         compass_container.handle_input(GetMousePosition());
         compass_container.update(GetMousePosition());
-        compass_container.draw_handles(GetMousePosition());
 
+        history_container.handle_input(GetMousePosition());
+        history_container.update(GetMousePosition());
         // gamepad stuff
         static int gamepad = -1;
         if (gamepad == -1 || !IsGamepadAvailable(gamepad)){
@@ -112,8 +114,12 @@ int main() {
         ClearBackground(GRAY);
         if (compass_container.visible){
             compass_obj.draw(compass_container.bounds);
+            compass_container.draw_handles(GetMousePosition());
         }
-        history_obj.draw();
+        if (history_container.visible){
+            history_obj.draw(history_container.bounds);
+            history_container.draw_handles(GetMousePosition());
+        }
         // if(history_container.visible){
         //     history_obj.draw(history_container.bounds);
         // }
