@@ -24,6 +24,7 @@ make the compass respond to action buttons by rendering a circle with a button t
 6. available buttons display (not implemented yet) as it's own element rather than part of the compass
 7. history scroller x:y ratio not locked but requires space for at least 1 item (dynamic scale factor for textures)
 8. option to export current layout and display options (set from the in app menu) to a config.json (append?)
+transparency locked behind GPU settings as per ** https://github.com/raysan5/raylib/issues/5999 **
 
 ## json parsing and storing the config ##
 1. using this ** https://github.com/nlohmann/json **

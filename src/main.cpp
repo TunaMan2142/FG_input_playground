@@ -38,7 +38,8 @@ int check_available_controllers() {
 int main() {
     //		window parameters
     //-----------------------------------//
-    SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_WINDOW_ALWAYS_RUN);
+    SetConfigFlags(FLAG_WINDOW_TRANSPARENT);
+    SetWindowState(FLAG_WINDOW_UNDECORATED | FLAG_WINDOW_TRANSPARENT);
     // idk if X11 likes transparent windows or not but after trying the bg is pitch black so I guess I have to try on
     // wayland? FLAG_WINDOW_TRANSPARENT, FLAG_WINDOW_UNDECORATED
     InitWindow(window_width, window_height, "FG Input Reader");
@@ -111,7 +112,7 @@ int main() {
         // drawing logic
 
         BeginDrawing();
-        ClearBackground(GRAY);
+        ClearBackground(BLANK);
         if (compass_container.visible){
             compass_obj.draw(compass_container.bounds);
             compass_container.draw_handles(GetMousePosition());
