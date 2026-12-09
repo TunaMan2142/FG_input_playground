@@ -49,7 +49,7 @@ int main() {
     // EVERY ACTION THAT REQUIRES LOADING ANYTHING THAT IS DISPLAYED GOES BELOW
     // THIS
     SetTargetFPS(60);
-    DisplayContainer compass_container = DisplayContainer(screen_center, 400.0F, 400.0F, true);
+    DisplayContainer compass_container = DisplayContainer(screen_center, 400.0F, 400.0F, true, true);
     Compass compass_obj = Compass();
     InputHistory history_obj = InputHistory();
     history_obj.load_textures();
@@ -68,6 +68,13 @@ int main() {
     //		main operation loop
 
     while (!WindowShouldClose()) {
+
+        // collisions for UI manipulation have to lock this behind a keybind later to prevent unnecessary checks
+        compass_container.handle_input(GetMousePosition());
+        compass_container.update(GetMousePosition());
+        compass_container.draw_handles(GetMousePosition());
+
+        // gamepad stuff
         static int gamepad = -1;
         if (gamepad == -1 || !IsGamepadAvailable(gamepad)){
             gamepad = check_available_controllers();
@@ -97,18 +104,7 @@ int main() {
         history_obj.update(controller_state);
         }
 
-        // collisions for UI manipulation
-        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
-            if (CheckCollisionPointRec(GetMousePosition(), compass_container.bounds)){
-                compass_container.start_dragging(GetMousePosition());
-            }
-        }
-        if (IsMouseButtonDown(MOUSE_BUTTON_LEFT) && compass_container.is_dragging){
-            compass_container.update_move(GetMousePosition());
-        }
-        if (IsMouseButtonReleased(MOUSE_BUTTON_LEFT)){
-            compass_container.stop_move();
-        }
+
 
         // drawing logic
 
@@ -121,7 +117,6 @@ int main() {
         // if(history_container.visible){
         //     history_obj.draw(history_container.bounds);
         // }
-        
         // define a DisplayContaier (rectangle) for each of the UI elements with origin height width and bool visible = true | false
         // draw the objects onto a texture
         // load each texture into it's respecive container and draw containers each frame

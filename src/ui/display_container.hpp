@@ -1,25 +1,29 @@
 #pragma once
 #include "raylib.h"
 
-struct DisplayContainer {
-    Rectangle bounds;
-    bool visible;
-    // manipulation options
-    bool is_dragging = false;
-    Vector2 move_offset = {0, 0};
-    DisplayContainer(Vector2 center, float width, float height, bool vis){
-        bounds.width = width;
-        bounds.height = height;
-        bounds.x = center.x - (width / 2.0F);
-        bounds.y = center.y - (height / 2.0F);
-        visible = vis;
-    }
-    Vector2 get_center() const; 
-    // move logic
-    void start_dragging(Vector2 mouse_position);
-    void update_move(Vector2 mouse_position);
-    void stop_move();
-    // resizing logic
-    void resize_container_xy(Vector2 mouse_position);
-    void resize_container_sq(Vector2 mouse_position);
+class DisplayContainer {
+    public:
+        Rectangle bounds;
+        bool visible;
+        // manipulation options
+        bool is_dragging = false;
+        bool is_resizing = false;
+        bool square = false;
+        Vector2 move_offset = {0, 0};
+        float scale_mark_size = 20.0F;
+
+        DisplayContainer(Vector2 center, float width, float height, bool vis, bool square);
+        // 
+        Vector2 get_center() const; 
+        //input state
+        void handle_input(Vector2 mouse_pos);
+        void update(Vector2 mouse_pos);
+        // drawing handles 
+        void draw_handles(Vector2 mouse_pos);
+    private:
+        Rectangle get_resize_handle() const;
+
+        void resize_container_sq(Vector2 mouse_pos);
+        void resize_container_xy(Vector2 mouse_pos);
+
 };
